@@ -1,0 +1,86 @@
+name: Windows x64 build and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Windows x64 executable
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Reassemble and verify source archive
+        shell: pwsh
+        run: |
+          & .\tools\rebuild-source-archive.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath ".\CityPoliceChase3D-source.zip" -DestinationPath ".\source" -Force
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -S ".\source\city_police_chase_3d" -B ".\build" -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Compile Release executable
+        shell: pwsh
+        run: |
+          cmake --build ".\build" --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package Windows and source downloads
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ".\dist\windows" | Out-Null
+          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
+          Copy-Item -LiteralPath ".\README.md" -Destination ".\dist\windows\README.md"
+          Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -Force
+          Copy-Item -LiteralPath ".\README.md" -Destination ".\source\README-REPOSITORY.md"
+          Compress-Archive -Path ".\source\city_police_chase_3d" -DestinationPath ".\CityPoliceChase3D-source.zip" -Force
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: CityPoliceChase3D-ReleaseFiles
+          path: |
+            CityPoliceChase3D-Windows-x64.zip
+            CityPoliceChase3D-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows and source ZIPs
+        uses: actions/download-artifact@v4
+        with:
+          name: CityPoliceChase3D-ReleaseFiles
+          path: dist
+
+      - name: Publish v1.0.0 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: City Police Chase 3D v1.0.0
+          body: |
+            Initial Windows x64 build of City Police Chase 3D.
+
+            - Extract CityPoliceChase3D-Windows-x64.zip and run CityPoliceChase3D.exe.
+            - CityPoliceChase3D-source.zip contains the full C++ source project.
+            - Requires a GPU/driver with OpenGL 3.3 support.
+          files: |
+            dist/CityPoliceChase3D-Windows-x64.zip
+            dist/CityPoliceChase3D-source.zip
+          make_latest: true

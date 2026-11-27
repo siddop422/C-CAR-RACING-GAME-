@@ -1,6 +1,6 @@
 # City Police Chase 3D
 
-A C++17 / OpenGL 3.3 open-city police-chase game. The full source project is included in this repository as **CityPoliceChase3D-source.zip**.
+A C++17 / OpenGL 3.3 open-city police-chase game. This is the project contained in the uploaded ZIP.
 
 ## Features
 
@@ -11,18 +11,32 @@ A C++17 / OpenGL 3.3 open-city police-chase game. The full source project is inc
 - Four weapons: pistol, tactical SMG, combat shotgun and assault rifle.
 - Procedural textures and geometry; no external game-asset downloads are needed.
 
-## Windows download
+## Downloads
 
-Open the repository's **Releases** page and download **CityPoliceChase3D-Windows-x64.zip**. Extract it and run `CityPoliceChase3D.exe`.
+Open the [Releases page](https://github.com/siddop422/C-CAR-RACING-GAME-/releases/latest) for:
 
-The Windows build is compiled on a GitHub-hosted Windows runner from the source archive committed here. The executable requires a graphics driver that supports OpenGL 3.3.
+- **CityPoliceChase3D-Windows-x64.zip** — Windows 64-bit executable and README.
+- **CityPoliceChase3D-source.zip** — complete C++ source project.
+
+Extract the Windows ZIP and run `CityPoliceChase3D.exe`. The game requires a graphics driver that supports OpenGL 3.3.
+
+## Source in this repository
+
+To keep the Git repository lightweight and avoid binary-file handling issues, the original source ZIP is stored as Base64 fragments under `source-archive-parts/`. Reconstruct and verify the ZIP with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\rebuild-source-archive.ps1
+```
+
+The script checks the archive's expected SHA-256 before writing `CityPoliceChase3D-source.zip`.
 
 ## Build from source
 
-Download and extract `CityPoliceChase3D-source.zip`. In PowerShell, from the extracted folder:
+After reconstructing the ZIP, extract it and build from the project folder:
 
 ```powershell
-cd city_police_chase_3d
+Expand-Archive .\CityPoliceChase3D-source.zip -DestinationPath .\source -Force
+cd .\source\city_police_chase_3d
 cmake -S . -B build -A x64
 cmake --build build --config Release --parallel 2
 .\build\Release\CityPoliceChase3D.exe
@@ -45,10 +59,10 @@ Requirements: CMake 3.16+, Visual Studio 2022 C++ tools, OpenGL 3.3-capable GPU/
 
 Click the game window to capture the mouse for aiming. Press Esc to release it; press Esc again to quit.
 
-## Build automation
+## Automated Windows build
 
-`.github/workflows/windows-release.yml` compiles the x64 Windows executable. A `[release]` commit also publishes the ZIP on the GitHub Releases page; ordinary commits run the build without replacing the release.
+`.github/workflows/windows-release.yml` reconstructs and verifies the source ZIP, compiles the x64 Windows executable, and packages the executable and source ZIP. Commits beginning with `[release]` also publish both ZIPs as GitHub Release assets.
 
-## Note
+## Project identity
 
-The uploaded project is **City Police Chase 3D**, a police-chase game. The repository URL contains “CAR-RACING”, but the ZIP does not contain a car-racing project.
+The uploaded project is **City Police Chase 3D**, a police-chase game. The repository URL contains “CAR-RACING”, but the uploaded source is not a car-racing project.
