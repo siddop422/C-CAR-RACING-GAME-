@@ -15,24 +15,27 @@ A C++17 / OpenGL 3.3 open-city police-chase game. This is the project contained 
 
 Open the [Releases page](https://github.com/siddop422/C-CAR-RACING-GAME-/releases/latest) for:
 
-- **CityPoliceChase3D-Windows-x64.zip** — Windows 64-bit executable and README.
+- **CityPoliceChase3D.exe** — standalone Windows 64-bit executable.
+- **CityPoliceChase3D-Windows-x64.zip** — executable bundled with README.
 - **CityPoliceChase3D-source.zip** — complete C++ source project.
 
-Extract the Windows ZIP and run `CityPoliceChase3D.exe`. The game requires a graphics driver that supports OpenGL 3.3.
+Extract the Windows ZIP and run `CityPoliceChase3D.exe`, or download the standalone executable. The game requires a graphics driver that supports OpenGL 3.3.
 
 ## Source in this repository
 
-To keep the Git repository lightweight and avoid binary-file handling issues, the original source ZIP is stored as Base64 fragments under `source-archive-parts/`. Reconstruct and verify the ZIP with:
+The complete source project is also stored directly in this repository as `CityPoliceChase3D-source.zip`. Download that file from the repository's Code view, or use the matching source ZIP from Releases.
+
+The `source-archive-parts/` folder and `tools/rebuild-source-archive.ps1` provide a second, integrity-checked copy used by the automated Windows build. Reconstruct it with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\rebuild-source-archive.ps1
 ```
 
-The script checks the archive's expected SHA-256 before writing `CityPoliceChase3D-source.zip`.
+The script verifies the expected SHA-256 before writing `CityPoliceChase3D-source.zip`.
 
 ## Build from source
 
-After reconstructing the ZIP, extract it and build from the project folder:
+Extract the source ZIP, then build from the project folder:
 
 ```powershell
 Expand-Archive .\CityPoliceChase3D-source.zip -DestinationPath .\source -Force
@@ -61,7 +64,7 @@ Click the game window to capture the mouse for aiming. Press Esc to release it; 
 
 ## Automated Windows build
 
-`.github/workflows/windows-release.yml` reconstructs and verifies the source ZIP, compiles the x64 Windows executable, and packages the executable and source ZIP. Commits beginning with `[release]` also publish both ZIPs as GitHub Release assets.
+`.github/workflows/windows-release.yml` reconstructs and verifies the source ZIP, compiles the x64 Windows executable, and publishes the executable and ZIP downloads when a commit message begins with `[release]`.
 
 ## Project identity
 
