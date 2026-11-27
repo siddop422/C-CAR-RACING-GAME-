@@ -52,6 +52,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path ".\dist\windows" | Out-Null
           Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
           Copy-Item -LiteralPath ".\README.md" -Destination ".\dist\windows\README.md"
+          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\CityPoliceChase3D.exe"
           Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -Force
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
           $sourceDir = Split-Path -Parent $cmakeFile.FullName
@@ -62,6 +63,7 @@ jobs:
         with:
           name: CityPoliceChase3D-ReleaseFiles
           path: |
+            CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
             CityPoliceChase3D-source.zip
           if-no-files-found: error
@@ -89,10 +91,11 @@ jobs:
           body: |
             Initial Windows x64 build of City Police Chase 3D.
 
-            - Extract CityPoliceChase3D-Windows-x64.zip and run CityPoliceChase3D.exe.
+            - Run CityPoliceChase3D.exe directly, or extract CityPoliceChase3D-Windows-x64.zip.
             - CityPoliceChase3D-source.zip contains the full C++ source project.
             - Requires a GPU/driver with OpenGL 3.3 support.
           files: |
+            dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
             dist/CityPoliceChase3D-source.zip
           make_latest: true
