@@ -22,8 +22,23 @@ jobs:
           $ErrorActionPreference = "Stop"
           & .\tools\rebuild-source-archive.ps1
           Expand-Archive -LiteralPath ".\CityPoliceChase3D-source.zip" -DestinationPath ".\source" -Force
-          Write-Host "Extracted files:"
+          Write-Host "Extracted source files:"
           Get-ChildItem -LiteralPath ".\source" -Force -Recurse | Select-Object -ExpandProperty FullName
+
+      - name: Refresh checked-in source archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CityPoliceChase3D-source.zip
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: refresh generated source archive [skip ci]"
+            git push
+          } else {
+            Write-Host "Checked-in source archive is already current."
+          }
 
       - name: Configure CMake
         shell: pwsh
@@ -83,17 +98,24 @@ jobs:
           name: CityPoliceChase3D-ReleaseFiles
           path: dist
 
-      - name: Publish v1.0.0 release
+      - name: Publish v1.1.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: City Police Chase 3D v1.0.0
+          tag_name: v1.1.0
+          name: City Police Chase 3D v1.1.0 — Miami gameplay update
           body: |
-            Initial Windows x64 build of City Police Chase 3D.
+            Miami gameplay and controls update.
 
-            - Run CityPoliceChase3D.exe directly, or extract CityPoliceChase3D-Windows-x64.zip.
-            - CityPoliceChase3D-source.zip contains the full C++ source project.
-            - Requires a GPU/driver with OpenGL 3.3 support.
+            - Fixed vehicle movement and separated arrow-key camera orbit from WASD driving.
+            - Added an on-foot player with enter/exit vehicle, walking, sprinting and jumping.
+            - Expanded the procedural Miami-inspired city with Biscayne Bay, three causeways, PortMiami, Miami Beach, parks, palms and textured buildings.
+            - Added a north-up minimap and full map overlay with player, traffic, police and pedestrian markers.
+            - Added traffic road-loop AI, signal stopping, police road pursuit and pedestrian wander/phone/wait/flee behaviours.
+            - Existing vehicle physics, collision damage and deformation remain included.
+
+            Map accuracy note: the world is a stylized gameplay-scale Miami approximation, not a complete parcel-accurate GIS import. The official City of Miami GIS basemap is linked in the README for geographic reference.
+
+            Requires an OpenGL 3.3-capable graphics driver.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip

@@ -1,41 +1,49 @@
 # City Police Chase 3D
 
-A C++17 / OpenGL 3.3 open-city police-chase game. This is the project contained in the uploaded ZIP.
+This repository contains the C++17 / OpenGL 3.3 game from the submitted source archive.
 
-## Features
+## Latest gameplay work
 
-- Procedural 3D city with roads, buildings, sidewalks, parks, streetlamps and traffic lights.
-- Player sports car, police cruisers with flashing lightbars, and NPC traffic.
-- Vehicle mesh deformation from collisions and gunfire.
-- Escalating 1–5 star wanted level with police pursuit AI.
-- Four weapons: pistol, tactical SMG, combat shotgun and assault rifle.
-- Procedural textures and geometry; no external game-asset downloads are needed.
+- WASD car controls with A/D steering; arrow keys and mouse independently orbit the camera.
+- An animated on-foot player, E to enter/exit nearby vehicles, sprinting and jumping.
+- A larger Miami-inspired mainland/Biscayne Bay/Miami Beach world, causeways, PortMiami dock island, parks, palms, textured buildings and street assets.
+- A working north-up minimap and M full-map overlay with roads, waterways, parks, your position, pedestrians, civilian traffic and police.
+- Traffic that follows road loops, stops at modeled traffic signals and keeps a basic following gap.
+- Police road-pursuit routing, pedestrian wander/phone/wait/flee states, vehicle physics and damage.
 
 ## Downloads
 
-Open the [Releases page](https://github.com/siddop422/C-CAR-RACING-GAME-/releases/latest) for:
+Open [Releases](https://github.com/siddop422/C-CAR-RACING-GAME-/releases/latest):
 
 - **CityPoliceChase3D.exe** — standalone Windows 64-bit executable.
-- **CityPoliceChase3D-Windows-x64.zip** — executable bundled with README.
-- **CityPoliceChase3D-source.zip** — complete C++ source project.
+- **CityPoliceChase3D-Windows-x64.zip** — executable and README.
+- **CityPoliceChase3D-source.zip** — complete source archive.
 
-Extract the Windows ZIP and run `CityPoliceChase3D.exe`, or download the standalone executable. The game requires a graphics driver that supports OpenGL 3.3.
+Requires an OpenGL 3.3-capable graphics driver.
 
-## Source in this repository
+## Controls
 
-The complete source project is also stored directly in this repository as `CityPoliceChase3D-source.zip`. Download that file from the repository's Code view, or use the matching source ZIP from Releases.
+| Action | Key |
+| --- | --- |
+| Drive | W / S, A / D |
+| Walk while on foot | W / A / S / D |
+| Handbrake / jump | Space |
+| Sprint | Shift |
+| Enter / exit vehicle | E |
+| Camera orbit | Arrow keys or mouse |
+| Zoom / reset camera | V / mouse wheel / Home |
+| Full map | M |
+| Roof gun | Left mouse; select 1-4 |
+| Repair | R |
+| Release cursor / quit | Esc |
 
-The `source-archive-parts/` folder and `tools/rebuild-source-archive.ps1` provide a second, integrity-checked copy used by the automated Windows build. Reconstruct it with:
+## Miami map data note
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\rebuild-source-archive.ps1
-```
+The current in-game geography is a stylized gameplay map, not a surveyed GIS import. It models the mainland, Biscayne Bay, causeways, PortMiami and Miami Beach layout. The public [City of Miami Basemap GIS service](https://gis.miami.gov/gis/rest/services/BaseMaps/City_of_Miami_Basemap/MapServer) is provided as a geographic reference; its listed layers include streets, buildings, parks and neighborhood context. Complete street-centerline and building-footprint geometry is **not** bundled in this build.
 
-The script verifies the expected SHA-256 before writing `CityPoliceChase3D-source.zip`.
+## Source and build
 
-## Build from source
-
-Extract the source ZIP, then build from the project folder:
+The project source is included in `CityPoliceChase3D-source.zip` and stored as a verified archive in the repository. To build on Windows with CMake and Visual Studio 2022:
 
 ```powershell
 Expand-Archive .\CityPoliceChase3D-source.zip -DestinationPath .\source -Force
@@ -45,27 +53,4 @@ cmake --build build --config Release --parallel 2
 .\build\Release\CityPoliceChase3D.exe
 ```
 
-Requirements: CMake 3.16+, Visual Studio 2022 C++ tools, OpenGL 3.3-capable GPU/driver and an internet connection on first configure (CMake FetchContent downloads GLFW and GLM when needed).
-
-## Controls
-
-| Action | Controls |
-| --- | --- |
-| Accelerate / brake and reverse | W / S or Up / Down |
-| Steer | A / D or Left / Right |
-| Handbrake / drift | Space |
-| Aim / camera look | Mouse movement |
-| Fire | Left mouse button |
-| Change weapon | 1 / 2 / 3 / 4 or mouse wheel |
-| Reset / repair car | R |
-| Release / capture mouse; quit | Esc |
-
-Click the game window to capture the mouse for aiming. Press Esc to release it; press Esc again to quit.
-
-## Automated Windows build
-
-`.github/workflows/windows-release.yml` reconstructs and verifies the source ZIP, compiles the x64 Windows executable, and publishes the executable and ZIP downloads when a commit message begins with `[release]`.
-
-## Project identity
-
-The uploaded project is **City Police Chase 3D**, a police-chase game. The repository URL contains “CAR-RACING”, but the uploaded source is not a car-racing project.
+The automated workflow compiles and packages the Windows executable. A commit message beginning with `[release]` publishes a new versioned release.
