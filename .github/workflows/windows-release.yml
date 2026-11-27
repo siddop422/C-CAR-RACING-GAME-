@@ -19,8 +19,8 @@ jobs:
       - name: Reassemble and verify source archive
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           & .\tools\rebuild-source-archive.ps1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive -LiteralPath ".\CityPoliceChase3D-source.zip" -DestinationPath ".\source" -Force
           Write-Host "Extracted files:"
           Get-ChildItem -LiteralPath ".\source" -Force -Recurse | Select-Object -ExpandProperty FullName
@@ -28,6 +28,7 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
           if ($null -eq $cmakeFile) {
             throw "CMakeLists.txt was not found under .\source."
@@ -40,12 +41,14 @@ jobs:
       - name: Compile Release executable
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           cmake --build ".\build" --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package Windows and source downloads
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path ".\dist\windows" | Out-Null
           Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
           Copy-Item -LiteralPath ".\README.md" -Destination ".\dist\windows\README.md"
