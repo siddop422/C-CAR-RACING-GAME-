@@ -98,23 +98,20 @@ jobs:
           name: CityPoliceChase3D-ReleaseFiles
           path: dist
 
-      - name: Publish v1.1.0 release
+      - name: Publish v1.2.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: City Police Chase 3D v1.1.0 — Miami gameplay update
+          tag_name: v1.2.0
+          name: City Police Chase 3D v1.2.0 — lighting and vehicle fix
           body: |
-            Miami gameplay and controls update.
+            Vehicle physics correction, city lighting and keyboard-help update.
 
-            - Fixed vehicle movement and separated arrow-key camera orbit from WASD driving.
-            - Added an on-foot player with enter/exit vehicle, walking, sprinting and jumping.
-            - Expanded the procedural Miami-inspired city with Biscayne Bay, three causeways, PortMiami, Miami Beach, parks, palms and textured buildings.
-            - Added a north-up minimap and full map overlay with player, traffic, police and pedestrian markers.
-            - Added traffic road-loop AI, signal stopping, police road pursuit and pedestrian wander/phone/wait/flee behaviours.
-            - Existing vehicle physics, collision damage and deformation remain included.
+            - Fixed the throttle integration bug that discarded acceleration each frame; player, traffic and police cars now advance their forward speed correctly.
+            - Added a compressed day/night cycle, changing sky and sun lighting, warm sunset, nearby streetlamp point lights, player headlights and car taillights.
+            - Retained nearby police siren illumination and added an on-screen keyboard guide (F1).
+            - Includes the Miami-inspired world, player on foot, enter/exit vehicles, minimap, traffic signal logic and pedestrian behaviours from v1.1.0.
 
-            Map accuracy note: the world is a stylized gameplay-scale Miami approximation, not a complete parcel-accurate GIS import. The official City of Miami GIS basemap is linked in the README for geographic reference.
-
+            The Miami map remains a stylized gameplay-scale layout, not a complete parcel-accurate GIS import.
             Requires an OpenGL 3.3-capable graphics driver.
           files: |
             dist/CityPoliceChase3D.exe

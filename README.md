@@ -11,6 +11,13 @@ This repository contains the C++17 / OpenGL 3.3 game from the submitted source a
 - Traffic that follows road loops, stops at modeled traffic signals and keeps a basic following gap.
 - Police road-pursuit routing, pedestrian wander/phone/wait/flee states, vehicle physics and damage.
 
+## Latest gameplay work (v1.2.0)
+
+- Fixed the vehicle physics bug that discarded throttle every frame.
+- Added cycling daylight, sunset and night lighting.
+- Added real car headlamp/taillamp meshes, nearby streetlamp point lights and retained police siren illumination.
+- Added an on-screen keyboard guide (F1).
+
 ## Downloads
 
 Open [Releases](https://github.com/siddop422/C-CAR-RACING-GAME-/releases/latest):
