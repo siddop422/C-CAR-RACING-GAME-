@@ -1,6 +1,6 @@
 # City Police Chase 3D
 
-A C++17 / OpenGL 3.3 open-city police-chase game. This repository contains the full source project and a GitHub Actions workflow for building a 64-bit Windows executable.
+A C++17 / OpenGL 3.3 open-city police-chase game. The full source project is included in this repository as **CityPoliceChase3D-source.zip**.
 
 ## Features
 
@@ -15,27 +15,20 @@ A C++17 / OpenGL 3.3 open-city police-chase game. This repository contains the f
 
 Open the repository's **Releases** page and download **CityPoliceChase3D-Windows-x64.zip**. Extract it and run `CityPoliceChase3D.exe`.
 
-The first Windows release is built by GitHub Actions from the source in this repository. The executable requires a graphics driver that supports OpenGL 3.3.
+The Windows build is compiled on a GitHub-hosted Windows runner from the source archive committed here. The executable requires a graphics driver that supports OpenGL 3.3.
 
 ## Build from source
 
-Requirements: CMake 3.16+, a C++17 compiler, OpenGL development libraries and an OpenGL 3.3-capable GPU/driver. CMake FetchContent downloads GLFW and GLM on the first configure if they are not already installed.
-
-### Windows (Visual Studio)
+Download and extract `CityPoliceChase3D-source.zip`. In PowerShell, from the extracted folder:
 
 ```powershell
+cd city_police_chase_3d
 cmake -S . -B build -A x64
 cmake --build build --config Release --parallel 2
 .\build\Release\CityPoliceChase3D.exe
 ```
 
-### Linux / macOS
-
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 2
-./build/CityPoliceChase3D
-```
+Requirements: CMake 3.16+, Visual Studio 2022 C++ tools, OpenGL 3.3-capable GPU/driver and an internet connection on first configure (CMake FetchContent downloads GLFW and GLM when needed).
 
 ## Controls
 
@@ -52,19 +45,10 @@ cmake --build build --parallel 2
 
 Click the game window to capture the mouse for aiming. Press Esc to release it; press Esc again to quit.
 
-## Project layout
-
-- `src/main.cpp` — application entry point and input callbacks
-- `src/game.hpp` — game loop, world state, controls, HUD and rendering orchestration
-- `src/city.hpp` — procedural city generation
-- `src/vehicle.hpp` — vehicle meshes and driving
-- `src/weapons.hpp` — weapon models and combat
-- `src/mesh.hpp`, `src/shader.hpp`, `src/texture.hpp`, `src/gl_loader.hpp` — rendering support
-
 ## Build automation
 
-The workflow in `.github/workflows/windows-release.yml` builds on Windows whenever `main` changes. A commit whose message begins with `[release]` also publishes the Windows ZIP as a GitHub Release. Ordinary commits run CI without replacing the release.
+`.github/workflows/windows-release.yml` compiles the x64 Windows executable. A `[release]` commit also publishes the ZIP on the GitHub Releases page; ordinary commits run the build without replacing the release.
 
-## Notes
+## Note
 
-This repository was empty before this source project was added. The project name in the repository URL says “CAR RACING”, but the uploaded source is specifically **City Police Chase 3D**.
+The uploaded project is **City Police Chase 3D**, a police-chase game. The repository URL contains “CAR-RACING”, but the ZIP does not contain a car-racing project.
