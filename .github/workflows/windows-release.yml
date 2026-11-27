@@ -22,19 +22,19 @@ jobs:
           & .\tools\rebuild-source-archive.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive -LiteralPath ".\CityPoliceChase3D-source.zip" -DestinationPath ".\source" -Force
-          $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
-          if ($null -eq $cmakeFile) {
-            Get-ChildItem -LiteralPath ".\source" -Force -Recurse | Select-Object -ExpandProperty FullName
-            throw "CMakeLists.txt was not found after extracting the verified source archive."
-          }
-          $sourceDir = $cmakeFile.DirectoryName
-          "PROJECT_SOURCE_DIR=$sourceDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          Write-Host "Detected project source: $sourceDir"
+          Write-Host "Extracted files:"
+          Get-ChildItem -LiteralPath ".\source" -Force -Recurse | Select-Object -ExpandProperty FullName
 
       - name: Configure CMake
         shell: pwsh
         run: |
-          cmake -S "$env:PROJECT_SOURCE_DIR" -B ".\build" -A x64
+          $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
+          if ($null -eq $cmakeFile) {
+            throw "CMakeLists.txt was not found under .\source."
+          }
+          $sourceDir = Split-Path -Parent $cmakeFile.FullName
+          Write-Host "Using CMake project at: $sourceDir"
+          cmake -S "$sourceDir" -B ".\build" -A x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compile Release executable
@@ -50,8 +50,9 @@ jobs:
           Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
           Copy-Item -LiteralPath ".\README.md" -Destination ".\dist\windows\README.md"
           Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -Force
-          $sourceZipPath = ".\CityPoliceChase3D-source.zip"
-          Compress-Archive -Path "$env:PROJECT_SOURCE_DIR\*" -DestinationPath $sourceZipPath -Force
+          $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
+          $sourceDir = Split-Path -Parent $cmakeFile.FullName
+          Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -Force
 
       - name: Upload release files
         uses: actions/upload-artifact@v4
