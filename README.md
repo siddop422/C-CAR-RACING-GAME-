@@ -1,5 +1,17 @@
 # City Police Chase 3D
 
+## v1.7.0 — crash integrity, smarter pedestrians and advanced police
+
+- Corrected vehicle damage placement on wall, vehicle and prop impacts. Only the contact-facing body panels deform, with a hard inward depth limit to prevent mesh separation.
+- Vehicle and building collision footprints now match the oriented car body dimensions, and the Apex V10 GT is 12% larger with its wheels and details attached to the same scaled chassis.
+- Confirmed standard controls: W forward, S reverse, A left, D right. Camera arrows remain independent.
+- Police pursuit units accelerate faster at higher wanted levels; civilian traffic yields to nearby active-siren cruisers.
+- Added an on-foot police approach and surrender sequence with a three-second compliance countdown, visible cuffing animation and a $250 fine.
+- Pedestrians predict vehicle paths and react to traffic, gunfire and police sirens, with obstacle avoidance and crowd separation.
+- Distance culling reduces rendering work for roads, sidewalks, parks, bridge rails, street lamps and distant vehicles without removing simulation entities.
+
+
+
 A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
 ## v1.6.0 — Apex V10 GT player car and corrected controls
