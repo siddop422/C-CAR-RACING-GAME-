@@ -2,7 +2,7 @@ name: Windows x64 build and release
 
 on:
   push:
-    branches: [main]
+    branches: [main, "police-chase/**"]
   workflow_dispatch:
 
 permissions:
@@ -131,6 +131,21 @@ jobs:
           $v16OverlayRoot = Join-Path ".\source-overlay-stage-v1.6" "source-overlay-v1.6"
           Copy-Item -Path (Join-Path $v16OverlayRoot "*") -Destination $sourceDir -Recurse -Force
           Write-Host "Applied v1.6 source overlay SHA-256: $v16OverlayHash"
+
+          # Apply the v1.7.0 source patch to the unpacked native game.
+          # The gzip/base64 wrapper keeps the patch small in the source repository.
+          $patchBase64 = (Get-Content -LiteralPath ".\\source-v1.7.patch.gz.b64" -Raw).Trim()
+          $patchBytes = [Convert]::FromBase64String($patchBase64)
+          $patchStream = New-Object System.IO.MemoryStream(,$patchBytes)
+          $gzipStream = New-Object System.IO.Compression.GzipStream($patchStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $patchReader = New-Object System.IO.StreamReader($gzipStream, [System.Text.Encoding]::UTF8)
+          try { $patchText = $patchReader.ReadToEnd() } finally { $patchReader.Dispose(); $gzipStream.Dispose(); $patchStream.Dispose() }
+          $patchPath = ".\\source-v1.7.patch"
+          [System.IO.File]::WriteAllText($patchPath, $patchText, (New-Object System.Text.UTF8Encoding($false)))
+          $sourceRelative = (Resolve-Path -LiteralPath $sourceDir -Relative).Replace("\\", "/").TrimStart("./")
+          git apply --unsafe-paths "--directory=$sourceRelative" $patchPath
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.7.0 source patch." }
+          Write-Host "Applied v1.7.0 damage, police, pedestrian and rendering fixes."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -144,7 +159,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.6.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.7.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -195,7 +210,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.6.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.7.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -215,27 +230,27 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.6.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.7.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.6.0 release
+      - name: Publish v1.7.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.0
-          name: City Police Chase 3D v1.6.0 — Apex V10 GT and corrected controls
+          tag_name: v1.7.0
+          name: City Police Chase 3D v1.7.0 — impact, AI and city optimization
           body: |
-            v1.6.0 replaces the player car with a native C++ / OpenGL port of the user-supplied Apex V10 GT showroom design, and explicitly verifies the requested keyboard directions.
+            v1.7.0 focuses on vehicle crash integrity, more believable pedestrian reactions, graduated police response, and lower-cost city rendering while retaining the Apex V10 GT player car.
 
-            - The player car uses the Apex V10 GT's authored core and wheel-arch side profiles, low mid-engine supercar proportions, roof and pillars, glazing, doors, mirrors, carbon splitter/skirts/diffuser, rear wing, V10 engine bay, exhausts, headlamp clusters, rear LED bar and cockpit details.
-            - The Apex has dedicated 5-spoke wheels, rubber tread, brake discs and red calipers at the supplied model's wheel locations.
-            - The complete Apex body is merged into a dynamic vertex mesh. Existing collision and projectile hits deform its body panels; the four independent springs, body pitch/roll, wheel spin and steering follow the new chassis.
-            - Apex-specific handling uses higher acceleration and top speed, stronger tyre grip, firmer suspension and a controlled handbrake setting.
-            - Confirmed control map: W forward, S reverse, A left, D right. Arrow keys only operate the camera: Left/Right orbit left/right and Up/Down raise/lower the view. Arrow input is independent from steering.
-            - Retains the v1.5 HUD, on-foot/vehicle shooting, ammo, shops, M full map, traffic variants and zero-wanted police patrol behaviour.
+            - Crash dents are placed on the actual exterior contact panel for walls, vehicles and street props. Only impact-facing vertices deform, inward crumple depth is clamped, and the opposite side of thin body panels is protected from mesh separation.
+            - Building and vehicle collision footprints now use the oriented car width/length so the enlarged Apex hits walls and other vehicles at its real front, rear and sides.
+            - Apex body, wheels, tires, lamps and details share a consistent 12% larger model transform.
+            - Controls remain W forward, S reverse, A left and D right; camera arrows remain independent and opposing keys cancel.
+            - Police cruisers gain acceleration and top speed as wanted level rises; nearby civilian traffic yields to active-siren pursuit vehicles.
+            - At three or more wanted stars, a nearby officer can approach on foot, issue a three-second surrender countdown, interrupt it when the player moves or fires, and visibly cuff the player before applying a $250 fine.
+            - Pedestrians predict near-future vehicle paths, react to gunfire and police sirens, flee according to their panic level, avoid building footprints and separate from nearby pedestrians.
+            - Distance-based render culling reduces city road, sidewalk, park, bridge-rail, street-lamp, traffic and police draw work without removing distant objects from the simulation or map.
 
-            Model provenance: the supplied source was procedural Three.js HTML, not a standalone GLB/FBX asset. The native port preserves its principal profile curves, proportions and named assemblies, but the original transparent PBR materials and some small accessory geometry are approximated for the game's vertex-colour OpenGL renderer. No Three.js/CDN/runtime download is required.
-
-            Windows CI compiles the x64 Release executable and runs automated mesh-bound/topology, Apex forward/left/right/reverse, impact deformation, suspension, ammunition and wanted-state tests. This does not replace an interactive play-test on the target PC. Requires Windows x64 and OpenGL 3.3.
+            Windows CI compiles the x64 Release executable and runs VehiclePhysicsTests for normal W/A/S/D travel, camera independence, Apex mesh bounds and steering, impact-facing-only deformation, dent-depth limits, enlarged collision extents, police pursuit acceleration, suspension, weapons and wanted-state decay. CI tests do not replace an interactive play-test on the target PC. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
