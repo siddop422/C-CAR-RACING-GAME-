@@ -20,44 +20,28 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $files = Get-ChildItem -LiteralPath ".\source-archive-parts-v1.3" -Filter "part-*.b64" -File | Sort-Object Name
-          if ($files.Count -ne 21) { throw "Expected 21 source fragments; found $($files.Count)." }
-          $parts = @($files | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() })
+          $partNames = @(
+            "part-01.b64", "part-02.b64", "part-03.b64", "part-04.b64",
+            "part-05a.b64", "part-05b.b64", "part-05c.b64",
+            "part-06.b64", "part-07.b64", "part-08.b64", "part-09.b64", "part-10.b64",
+            "part-11.b64", "part-12.b64", "part-13.b64", "part-14.b64", "part-15.b64",
+            "part-16.b64", "part-17.b64", "part-18.b64", "part-19.b64", "part-20.b64", "part-21.b64"
+          )
+          $parts = foreach ($name in $partNames) {
+            $path = Join-Path ".\source-archive-parts-v1.3" $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing source fragment: $name" }
+            (Get-Content -LiteralPath $path -Raw).Trim()
+          }
+          if ($parts.Count -ne 23) { throw "Expected 23 source fragments; found $($parts.Count)." }
           $base64 = [string]::Concat($parts)
-          $expected = "fb7609f29419442d1421eeb82adf2f590d9aa8dd88c1d75053d6da1eebee6da7"
+          if ($base64.Length -ne 60824) { throw "Unexpected source archive text length: $($base64.Length)." }
+          $bytes = [Convert]::FromBase64String($base64)
           $sha = [System.Security.Cryptography.SHA256]::Create()
           try {
-            if ($base64.Length -eq 60824) {
-              $bytes = [Convert]::FromBase64String($base64)
-              $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
-              if ($hash -ne $expected) { throw "Source ZIP checksum mismatch: $hash" }
-            }
-            elseif ($base64.Length -eq 60825 -and $parts[4].Length -eq 3001) {
-              # One manually transferred fragment has one extra Base64 character.
-              # Find its exact location by matching the known archive SHA-256.
-              $head = [string]::Concat($parts[0..3])
-              $tail = [string]::Concat($parts[5..20])
-              $bytes = $null
-              for ($i = 0; $i -lt $parts[4].Length; $i++) {
-                $candidate = $head + $parts[4].Remove($i, 1) + $tail
-                try {
-                  $candidateBytes = [Convert]::FromBase64String($candidate)
-                  $candidateHash = [BitConverter]::ToString($sha.ComputeHash($candidateBytes)).Replace("-", "").ToLowerInvariant()
-                  if ($candidateHash -eq $expected) {
-                    $base64 = $candidate
-                    $bytes = $candidateBytes
-                    $hash = $candidateHash
-                    Write-Host "Verified archive after removing one duplicated character from fragment 05 at offset $i."
-                    break
-                  }
-                } catch { continue }
-              }
-              if ($null -eq $bytes) { throw "Could not repair fragment 05 to match the source archive SHA-256." }
-            }
-            else {
-              throw "Unexpected source archive text length: $($base64.Length)."
-            }
+            $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
           } finally { $sha.Dispose() }
+          $expected = "fb7609f29419442d1421eeb82adf2f590d9aa8dd88c1d75053d6da1eebee6da7"
+          if ($hash -ne $expected) { throw "Source ZIP checksum mismatch: $hash" }
           [System.IO.File]::WriteAllBytes(".\CityPoliceChase3D-source-base.zip", $bytes)
           Expand-Archive -LiteralPath ".\CityPoliceChase3D-source-base.zip" -DestinationPath ".\source" -Force
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
