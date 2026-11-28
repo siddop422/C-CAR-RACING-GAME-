@@ -2,8 +2,13 @@
 
 A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
-## v1.5.0 — HUD, on-foot combat, shops and vehicle detail
+## v1.6.0 — Apex V10 GT player car and corrected controls
 
+- Replaced the player vehicle with the supplied **Apex V10 GT** from the user-provided Three.js showroom source. This is a native C++ mesh port of its sculpted body silhouette, wheel-arch side pods, cabin glass, pillars, doors, carbon aero, rear wing, mid-engine bay, exhausts, mirrors, LED light clusters, rear light bar and cockpit interior.
+- The player Apex uses its own low-profile 5-spoke alloy wheels, tires, tread, rotors and calipers, aligned to the model's original four wheel positions.
+- Apex geometry is merged into one dynamic body mesh for real-time vertex deformation; collisions and bullets can dent the body. Its four wheel suspension springs, body pitch/roll, steering and wheel spin remain attached to the new model.
+- Added Apex-specific handling: higher acceleration/top speed, sharper tyre grip, a firmer four-corner suspension and controllable handbrake response.
+- Confirmed controls: **W = forward, S = reverse, A = left, D = right**. Arrow keys control only the camera: Left/Right orbit left/right, Up/Down raise/lower the view. Camera orbit never changes vehicle input.
 - Added an always-visible in-game HUD for driving/on-foot mode, vehicle model, credits, health, speed, wanted level, weapon selection and ammo.
 - The same mouse-left-button firing system now works while driving and while on foot. The on-foot character raises and holds the selected weapon; the camera reticle indicates aim direction.
 - Weapons have finite magazines/reserves. Four weapon slots are shown on the HUD, and the selected weapon's remaining rounds are displayed.
@@ -19,7 +24,7 @@ A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
 | Action | Controls |
 |---|---|
-| Drive / brake / reverse | W / S |
+| Drive forward / reverse | W / S |
 | Steer left / right | A / D |
 | Handbrake | Space while driving |
 | Enter / exit vehicle | E |
@@ -29,7 +34,7 @@ A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 | Select weapon | 1–4 |
 | Interact with nearby shop | F |
 | Full city map | M |
-| Camera orbit | Arrow keys or mouse |
+| Camera orbit | Left / Right arrows orbit left / right; Up / Down raise / lower camera; mouse drag also orbits |
 | Reset camera / zoom | Home / V |
 | Repair vehicle | R |
 | Keyboard help / quit | F1 / Esc |
@@ -49,4 +54,4 @@ A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
 Requires Windows x64 and a graphics driver supporting OpenGL 3.3. Low-end graphics remain a priority: shared meshes, compact procedural geometry, distance culling and a small dynamic light budget are retained.
 
-The Windows CI workflow compiles the Release build and runs `VehiclePhysicsTests`. Automated tests cover A/D steering, forward/reverse movement, suspension stability, wanted-state decay, ammo consumption and shop refill behaviour. These checks do not replace an interactive play-test on your PC.
+The Windows CI workflow compiles the Release build and runs `VehiclePhysicsTests`. Automated tests cover W/S forward/reverse, A/D steering, camera-arrow directions, Apex mesh bounds and topology, Apex forward/left/right/reverse handling, collision deformation, suspension stability, wanted-state decay, ammo consumption and shop refill behaviour. These checks do not replace an interactive play-test on your PC.
