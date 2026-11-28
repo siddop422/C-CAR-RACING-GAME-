@@ -48,6 +48,33 @@ jobs:
           if ($null -eq $cmakeFile) { throw "CMakeLists.txt not found in source ZIP." }
           $sourceDir = Split-Path -Parent $cmakeFile.FullName
           Copy-Item -LiteralPath ".\game-source\kenney_vehicle_models.hpp" -Destination (Join-Path $sourceDir "src\kenney_vehicle_models.hpp") -Force
+          $overlayPartNames = @(
+            "part-01.b64", "part-02.b64", "part-03.b64", "part-04.b64",
+            "part-05.b64", "part-06.b64", "part-07.b64",
+            "part-08a.b64", "part-08b1.b64", "part-08b2.b64", "part-08b3a.b64", "part-08b3b.b64"
+          )
+          $overlayParts = foreach ($name in $overlayPartNames) {
+            $path = Join-Path ".\source-overlay-parts-v1.4" $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing v1.4 overlay fragment: $name" }
+            (Get-Content -LiteralPath $path -Raw).Trim()
+          }
+          if ($overlayParts.Count -ne 12) { throw "Expected 12 v1.4 overlay fragments; found $($overlayParts.Count)." }
+          $overlayBase64 = [string]::Concat($overlayParts)
+          if ($overlayBase64.Length -ne 51440) { throw "Unexpected overlay archive text length: $($overlayBase64.Length)." }
+          $overlayBytes = [Convert]::FromBase64String($overlayBase64)
+          $overlaySha = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $overlayHash = [BitConverter]::ToString($overlaySha.ComputeHash($overlayBytes)).Replace("-", "").ToLowerInvariant()
+          } finally { $overlaySha.Dispose() }
+          $overlayExpected = "177d2098b288d956232cc35164dde28201852e77e5af469383a033ca0614701b"
+          if ($overlayHash -ne $overlayExpected) { throw "v1.4 overlay checksum mismatch: $overlayHash" }
+          [System.IO.File]::WriteAllBytes(".\source-overlay-v1.4.tar.gz", $overlayBytes)
+          New-Item -ItemType Directory -Force -Path ".\source-overlay-stage" | Out-Null
+          tar -xzf ".\source-overlay-v1.4.tar.gz" -C ".\source-overlay-stage"
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract v1.4 source overlay." }
+          $overlayRoot = Join-Path ".\source-overlay-stage" "source-overlay-v1.4"
+          Copy-Item -Path (Join-Path $overlayRoot "*") -Destination $sourceDir -Recurse -Force
+          Write-Host "Applied v1.4 source overlay SHA-256: $overlayHash"
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -61,7 +88,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.3.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.4.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -102,15 +129,22 @@ jobs:
           Copy-Item -LiteralPath (Join-Path $sourceDir "ASSET_PROVENANCE.md") -Destination ".\dist\windows\ASSET_PROVENANCE.md"
           Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\CityPoliceChase3D.exe"
           Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -CompressionLevel Optimal -Force
+          $releaseNames = @("CityPoliceChase3D.exe", "CityPoliceChase3D-Windows-x64.zip", "CityPoliceChase3D-source.zip")
+          $checksumLines = foreach ($name in $releaseNames) {
+            $hash = (Get-FileHash -LiteralPath (".\{0}" -f $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "{0}  {1}" -f $hash, $name
+          }
+          Set-Content -LiteralPath ".\CityPoliceChase3D-SHA256SUMS.txt" -Value $checksumLines -Encoding ascii
 
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.3.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.4.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
             CityPoliceChase3D-source.zip
+            CityPoliceChase3D-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -125,29 +159,29 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.3.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.4.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.3.0 release
+      - name: Publish v1.4.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0
-          name: City Police Chase 3D v1.3.0 — vehicle and pursuit fixes
+          tag_name: v1.4.0
+          name: City Police Chase 3D v1.4.0 — steering, patrol AI and Gothic city
           body: |
-            Vehicle and AI reliability update.
+            v1.4.0 fixes inverted driving controls and improves free-roam police behaviour and the Gothic city.
 
-            - Reworked player, civilian and police vehicle acceleration, braking, reverse, steering, tire grip and handbrake response.
-            - Fixed traffic route wraparound so cars do not stop at the final waypoint.
-            - Police spawn on valid roads, use road routes and recover from blockages.
-            - Improved building penetration and vehicle overlap recovery.
-            - Embedded Kenney CC0 sedan, police sedan and SUV 3D mesh geometry as compact C++ arrays.
-            - Starts at midday with brighter daylight and a slower day/night cycle.
-            - CTest vehicle-physics checks run in CI before release upload.
-            - Release compiler/linker optimizations and optimally compressed ZIPs.
+            - A steers LEFT and D steers RIGHT, with automated sign and driving-arc checks in forward and reverse.
+            - Camera orbit is separated from vehicle steering, so camera movement does not remap the driving keys.
+            - Police begin in zero-wanted patrol mode. Supported crime events add wanted heat; police use line of sight, search near the last crime location and cool down after escape.
+            - Expanded the street grid from 13 x 13 to 15 x 15 blocks, with adjusted roads, causeways and traffic routes.
+            - Added procedural Gothic stone facade texture and merged 3D pilasters, buttresses, cornices and roof spires in the old district.
+            - Improved road/intersection z-fighting and slightly brightened daylight.
+            - Automated tests cover A/D mapping, left/right driving arcs, reverse steering, vehicle movement, handbrake and wanted-heat decay.
 
-            The imported geometry uses the game's tint/material path; original Kenney image textures are not included. CI verifies compilation and physics tests; an interactive local play-test is still recommended. Requires OpenGL 3.3.
+            Gothic details and stone material are procedural; this update does not download a large external building-asset pack. It retains the existing Kenney CC0 vehicle meshes. CI build and CTest are the verification gate; this release has not been interactively play-tested on every PC. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
             dist/CityPoliceChase3D-source.zip
+            dist/CityPoliceChase3D-SHA256SUMS.txt
           make_latest: true
