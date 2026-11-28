@@ -103,6 +103,34 @@ jobs:
           $v15OverlayRoot = Join-Path ".\source-overlay-stage-v1.5" "source-overlay-v1.5"
           Copy-Item -Path (Join-Path $v15OverlayRoot "*") -Destination $sourceDir -Recurse -Force
           Write-Host "Applied v1.5 source overlay SHA-256: $v15OverlayHash"
+
+          # Apply the user-supplied Apex V10 GT native mesh port and verified controls.
+          $v16OverlayPartNames = @(
+            "part-01.b64", "part-02.b64", "part-03.b64", "part-04.b64", "part-05.b64",
+            "part-06.b64", "part-07.b64", "part-08.b64", "part-09.b64"
+          )
+          $v16OverlayParts = foreach ($name in $v16OverlayPartNames) {
+            $path = Join-Path ".\source-overlay-parts-v1.6" $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing v1.6 overlay fragment: $name" }
+            (Get-Content -LiteralPath $path -Raw).Trim()
+          }
+          if ($v16OverlayParts.Count -ne 9) { throw "Expected 9 v1.6 overlay fragments; found $($v16OverlayParts.Count)." }
+          $v16OverlayBase64 = [string]::Concat($v16OverlayParts)
+          if ($v16OverlayBase64.Length -ne 48744) { throw "Unexpected v1.6 overlay archive text length: $($v16OverlayBase64.Length)." }
+          $v16OverlayBytes = [Convert]::FromBase64String($v16OverlayBase64)
+          $v16OverlaySha = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $v16OverlayHash = [BitConverter]::ToString($v16OverlaySha.ComputeHash($v16OverlayBytes)).Replace("-", "").ToLowerInvariant()
+          } finally { $v16OverlaySha.Dispose() }
+          $v16OverlayExpected = "f805ff22ac7cc9710d496089c318b08c9bd87185d479248826595f000c11ba71"
+          if ($v16OverlayHash -ne $v16OverlayExpected) { throw "v1.6 overlay checksum mismatch: $v16OverlayHash" }
+          [System.IO.File]::WriteAllBytes(".\source-overlay-v1.6.tar.gz", $v16OverlayBytes)
+          New-Item -ItemType Directory -Force -Path ".\source-overlay-stage-v1.6" | Out-Null
+          tar -xzf ".\source-overlay-v1.6.tar.gz" -C ".\source-overlay-stage-v1.6"
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract v1.6 source overlay." }
+          $v16OverlayRoot = Join-Path ".\source-overlay-stage-v1.6" "source-overlay-v1.6"
+          Copy-Item -Path (Join-Path $v16OverlayRoot "*") -Destination $sourceDir -Recurse -Force
+          Write-Host "Applied v1.6 source overlay SHA-256: $v16OverlayHash"
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -116,7 +144,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.5.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.6.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -167,7 +195,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.5.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.6.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -187,27 +215,27 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.5.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.6.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.5.0 release
+      - name: Publish v1.6.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0
-          name: City Police Chase 3D v1.5.0 — HUD, weapons, shops and vehicle physics
+          tag_name: v1.6.0
+          name: City Police Chase 3D v1.6.0 — Apex V10 GT and corrected controls
           body: |
-            v1.5.0 adds an in-game status HUD, on-foot shooting, weapon ammo and city shops, plus more detailed vehicles and live suspension response.
+            v1.6.0 replaces the player car with a native C++ / OpenGL port of the user-supplied Apex V10 GT showroom design, and explicitly verifies the requested keyboard directions.
 
-            - The HUD shows player mode, credits, vehicle model, health, speed, wanted level, active weapon and ammunition.
-            - Mouse aim and left-click shooting work both while driving and on foot. The player character holds the selected weapon; M suppresses firing while the map is open.
-            - Four weapon slots use finite ammo. Weapon shops refill ammunition, garages repair the current car and markets restore on-foot health. F interacts with a nearby storefront.
-            - M opens/closes the larger city map. Gun shops, garages and markets have colour-coded markers and store names on the full map; the same POIs appear on the minimap.
-            - Civilian traffic now varies across sedan, SUV, sports coupe, estate wagon, pickup, taxi and muscle-car silhouettes, with distinct bodywork accessories and a detailed shared wheel assembly.
-            - Four independent suspension springs react to throttle, braking, cornering, road-height variation and collision impulses. Damaged panels accumulate stable dents and the suspension rebounds after impacts.
-            - Pedestrian hit detection follows the bullet's swept segment to reduce missed hits from fast rounds. Collisions with fast vehicles can damage the on-foot player.
-            - Retains the 15 x 15 city grid, Gothic architecture, zero-wanted police patrol behaviour and A = LEFT / D = RIGHT controls from v1.4.0.
+            - The player car uses the Apex V10 GT's authored core and wheel-arch side profiles, low mid-engine supercar proportions, roof and pillars, glazing, doors, mirrors, carbon splitter/skirts/diffuser, rear wing, V10 engine bay, exhausts, headlamp clusters, rear LED bar and cockpit details.
+            - The Apex has dedicated 5-spoke wheels, rubber tread, brake discs and red calipers at the supplied model's wheel locations.
+            - The complete Apex body is merged into a dynamic vertex mesh. Existing collision and projectile hits deform its body panels; the four independent springs, body pitch/roll, wheel spin and steering follow the new chassis.
+            - Apex-specific handling uses higher acceleration and top speed, stronger tyre grip, firmer suspension and a controlled handbrake setting.
+            - Confirmed control map: W forward, S reverse, A left, D right. Arrow keys only operate the camera: Left/Right orbit left/right and Up/Down raise/lower the view. Arrow input is independent from steering.
+            - Retains the v1.5 HUD, on-foot/vehicle shooting, ammo, shops, M full map, traffic variants and zero-wanted police patrol behaviour.
 
-            Automated CI compiles the Windows x64 Release executable and runs VehiclePhysicsTests, including new suspension stability and weapon-ammo checks. This is not a substitute for an interactive play-test on every PC. Requires Windows x64 and OpenGL 3.3.
+            Model provenance: the supplied source was procedural Three.js HTML, not a standalone GLB/FBX asset. The native port preserves its principal profile curves, proportions and named assemblies, but the original transparent PBR materials and some small accessory geometry are approximated for the game's vertex-colour OpenGL renderer. No Three.js/CDN/runtime download is required.
+
+            Windows CI compiles the x64 Release executable and runs automated mesh-bound/topology, Apex forward/left/right/reverse, impact deformation, suspension, ammunition and wanted-state tests. This does not replace an interactive play-test on the target PC. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
