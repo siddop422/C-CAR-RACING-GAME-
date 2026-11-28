@@ -75,6 +75,34 @@ jobs:
           $overlayRoot = Join-Path ".\source-overlay-stage" "source-overlay-v1.4"
           Copy-Item -Path (Join-Path $overlayRoot "*") -Destination $sourceDir -Recurse -Force
           Write-Host "Applied v1.4 source overlay SHA-256: $overlayHash"
+
+          # Apply the v1.5 gameplay/HUD/vehicle/shop source overlay on top of v1.4.
+          $v15OverlayPartNames = @(
+            "part-01.b64", "part-02.b64", "part-03.b64", "part-04.b64", "part-05.b64",
+            "part-06.b64", "part-07.b64", "part-08.b64", "part-09.b64", "part-10.b64"
+          )
+          $v15OverlayParts = foreach ($name in $v15OverlayPartNames) {
+            $path = Join-Path ".\source-overlay-parts-v1.5" $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing v1.5 overlay fragment: $name" }
+            (Get-Content -LiteralPath $path -Raw).Trim()
+          }
+          if ($v15OverlayParts.Count -ne 10) { throw "Expected 10 v1.5 overlay fragments; found $($v15OverlayParts.Count)." }
+          $v15OverlayBase64 = [string]::Concat($v15OverlayParts)
+          if ($v15OverlayBase64.Length -ne 55676) { throw "Unexpected v1.5 overlay archive text length: $($v15OverlayBase64.Length)." }
+          $v15OverlayBytes = [Convert]::FromBase64String($v15OverlayBase64)
+          $v15OverlaySha = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $v15OverlayHash = [BitConverter]::ToString($v15OverlaySha.ComputeHash($v15OverlayBytes)).Replace("-", "").ToLowerInvariant()
+          } finally { $v15OverlaySha.Dispose() }
+          $v15OverlayExpected = "e36a66253496fc216d758cee7b3af3f8c187cdecb423c637c2606c0d2fc59eb6"
+          if ($v15OverlayHash -ne $v15OverlayExpected) { throw "v1.5 overlay checksum mismatch: $v15OverlayHash" }
+          [System.IO.File]::WriteAllBytes(".\source-overlay-v1.5.tar.gz", $v15OverlayBytes)
+          New-Item -ItemType Directory -Force -Path ".\source-overlay-stage-v1.5" | Out-Null
+          tar -xzf ".\source-overlay-v1.5.tar.gz" -C ".\source-overlay-stage-v1.5"
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract v1.5 source overlay." }
+          $v15OverlayRoot = Join-Path ".\source-overlay-stage-v1.5" "source-overlay-v1.5"
+          Copy-Item -Path (Join-Path $v15OverlayRoot "*") -Destination $sourceDir -Recurse -Force
+          Write-Host "Applied v1.5 source overlay SHA-256: $v15OverlayHash"
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -88,7 +116,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.4.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.5.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -139,7 +167,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.4.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.5.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -159,26 +187,27 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.4.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.5.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.4.0 release
+      - name: Publish v1.5.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.0
-          name: City Police Chase 3D v1.4.0 — steering, patrol AI and Gothic city
+          tag_name: v1.5.0
+          name: City Police Chase 3D v1.5.0 — HUD, weapons, shops and vehicle physics
           body: |
-            v1.4.0 fixes inverted driving controls and improves free-roam police behaviour and the Gothic city.
+            v1.5.0 adds an in-game status HUD, on-foot shooting, weapon ammo and city shops, plus more detailed vehicles and live suspension response.
 
-            - A steers LEFT and D steers RIGHT, with automated sign and driving-arc checks in forward and reverse.
-            - Camera orbit is separated from vehicle steering, so camera movement does not remap the driving keys.
-            - Police begin in zero-wanted patrol mode. Supported crime events add wanted heat; police use line of sight, search near the last crime location and cool down after escape.
-            - Expanded the street grid from 13 x 13 to 15 x 15 blocks, with adjusted roads, causeways and traffic routes.
-            - Added procedural Gothic stone facade texture and merged 3D pilasters, buttresses, cornices and roof spires in the old district.
-            - Improved road/intersection z-fighting and slightly brightened daylight.
-            - Automated tests cover A/D mapping, left/right driving arcs, reverse steering, vehicle movement, handbrake and wanted-heat decay.
+            - The HUD shows player mode, credits, vehicle model, health, speed, wanted level, active weapon and ammunition.
+            - Mouse aim and left-click shooting work both while driving and on foot. The player character holds the selected weapon; M suppresses firing while the map is open.
+            - Four weapon slots use finite ammo. Weapon shops refill ammunition, garages repair the current car and markets restore on-foot health. F interacts with a nearby storefront.
+            - M opens/closes the larger city map. Gun shops, garages and markets have colour-coded markers and store names on the full map; the same POIs appear on the minimap.
+            - Civilian traffic now varies across sedan, SUV, sports coupe, estate wagon, pickup, taxi and muscle-car silhouettes, with distinct bodywork accessories and a detailed shared wheel assembly.
+            - Four independent suspension springs react to throttle, braking, cornering, road-height variation and collision impulses. Damaged panels accumulate stable dents and the suspension rebounds after impacts.
+            - Pedestrian hit detection follows the bullet's swept segment to reduce missed hits from fast rounds. Collisions with fast vehicles can damage the on-foot player.
+            - Retains the 15 x 15 city grid, Gothic architecture, zero-wanted police patrol behaviour and A = LEFT / D = RIGHT controls from v1.4.0.
 
-            Gothic details and stone material are procedural; this update does not download a large external building-asset pack. It retains the existing Kenney CC0 vehicle meshes. CI build and CTest are the verification gate; this release has not been interactively play-tested on every PC. Requires Windows x64 and OpenGL 3.3.
+            Automated CI compiles the Windows x64 Release executable and runs VehiclePhysicsTests, including new suspension stability and weapon-ammo checks. This is not a substitute for an interactive play-test on every PC. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
