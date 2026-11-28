@@ -22,15 +22,42 @@ jobs:
           $ErrorActionPreference = "Stop"
           $files = Get-ChildItem -LiteralPath ".\source-archive-parts-v1.3" -Filter "part-*.b64" -File | Sort-Object Name
           if ($files.Count -ne 21) { throw "Expected 21 source fragments; found $($files.Count)." }
-          $base64 = [string]::Concat(@($files | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() }))
-          if ($base64.Length -ne 60824) { throw "Unexpected source archive text length: $($base64.Length)." }
-          $bytes = [Convert]::FromBase64String($base64)
+          $parts = @($files | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() })
+          $base64 = [string]::Concat($parts)
+          $expected = "fb7609f29419442d1421eeb82adf2f590d9aa8dd88c1d75053d6da1eebee6da7"
           $sha = [System.Security.Cryptography.SHA256]::Create()
           try {
-            $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+            if ($base64.Length -eq 60824) {
+              $bytes = [Convert]::FromBase64String($base64)
+              $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+              if ($hash -ne $expected) { throw "Source ZIP checksum mismatch: $hash" }
+            }
+            elseif ($base64.Length -eq 60825 -and $parts[4].Length -eq 3001) {
+              # One manually transferred fragment has one extra Base64 character.
+              # Find its exact location by matching the known archive SHA-256.
+              $head = [string]::Concat($parts[0..3])
+              $tail = [string]::Concat($parts[5..20])
+              $bytes = $null
+              for ($i = 0; $i -lt $parts[4].Length; $i++) {
+                $candidate = $head + $parts[4].Remove($i, 1) + $tail
+                try {
+                  $candidateBytes = [Convert]::FromBase64String($candidate)
+                  $candidateHash = [BitConverter]::ToString($sha.ComputeHash($candidateBytes)).Replace("-", "").ToLowerInvariant()
+                  if ($candidateHash -eq $expected) {
+                    $base64 = $candidate
+                    $bytes = $candidateBytes
+                    $hash = $candidateHash
+                    Write-Host "Verified archive after removing one duplicated character from fragment 05 at offset $i."
+                    break
+                  }
+                } catch { continue }
+              }
+              if ($null -eq $bytes) { throw "Could not repair fragment 05 to match the source archive SHA-256." }
+            }
+            else {
+              throw "Unexpected source archive text length: $($base64.Length)."
+            }
           } finally { $sha.Dispose() }
-          $expected = "fb7609f29419442d1421eeb82adf2f590d9aa8dd88c1d75053d6da1eebee6da7"
-          if ($hash -ne $expected) { throw "Source ZIP checksum mismatch: $hash" }
           [System.IO.File]::WriteAllBytes(".\CityPoliceChase3D-source-base.zip", $bytes)
           Expand-Archive -LiteralPath ".\CityPoliceChase3D-source-base.zip" -DestinationPath ".\source" -Force
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
