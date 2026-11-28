@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Windows x64 executable
+    name: Build, test and package Windows x64
     runs-on: windows-2022
     steps:
       - name: Check out source
@@ -20,12 +20,28 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          & .\tools\rebuild-source-archive.ps1
-          Expand-Archive -LiteralPath ".\CityPoliceChase3D-source.zip" -DestinationPath ".\source" -Force
-          Write-Host "Extracted source files:"
-          Get-ChildItem -LiteralPath ".\source" -Force -Recurse | Select-Object -ExpandProperty FullName
+          $files = Get-ChildItem -LiteralPath ".\source-archive-parts-v1.3" -Filter "part-*.b64" -File | Sort-Object Name
+          if ($files.Count -ne 21) { throw "Expected 21 source fragments; found $($files.Count)." }
+          $base64 = [string]::Concat(@($files | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw).Trim() }))
+          if ($base64.Length -ne 60824) { throw "Unexpected source archive text length: $($base64.Length)." }
+          $bytes = [Convert]::FromBase64String($base64)
+          $sha = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+          } finally { $sha.Dispose() }
+          $expected = "fb7609f29419442d1421eeb82adf2f590d9aa8dd88c1d75053d6da1eebee6da7"
+          if ($hash -ne $expected) { throw "Source ZIP checksum mismatch: $hash" }
+          [System.IO.File]::WriteAllBytes(".\CityPoliceChase3D-source-base.zip", $bytes)
+          Expand-Archive -LiteralPath ".\CityPoliceChase3D-source-base.zip" -DestinationPath ".\source" -Force
+          $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
+          if ($null -eq $cmakeFile) { throw "CMakeLists.txt not found in source ZIP." }
+          $sourceDir = Split-Path -Parent $cmakeFile.FullName
+          Copy-Item -LiteralPath ".\game-source\kenney_vehicle_models.hpp" -Destination (Join-Path $sourceDir "src\kenney_vehicle_models.hpp") -Force
+          Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
+          Write-Host "Verified source archive SHA-256: $hash"
+          Write-Host "Packaged source directory: $sourceDir"
 
-      - name: Refresh checked-in source archive
+      - name: Refresh checked-in source ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -34,10 +50,10 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh generated source archive [skip ci]"
+            git commit -m "chore: refresh v1.3.0 source ZIP [skip ci]"
             git push
           } else {
-            Write-Host "Checked-in source archive is already current."
+            Write-Host "Checked-in source ZIP is already current."
           }
 
       - name: Configure CMake
@@ -45,38 +61,41 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
-          if ($null -eq $cmakeFile) {
-            throw "CMakeLists.txt was not found under .\source."
-          }
           $sourceDir = Split-Path -Parent $cmakeFile.FullName
-          Write-Host "Using CMake project at: $sourceDir"
-          cmake -S "$sourceDir" -B ".\build" -A x64
+          cmake -S "$sourceDir" -B ".\build" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Compile Release executable
+      - name: Compile Release executable and physics tests
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           cmake --build ".\build" --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Package Windows and source downloads
+      - name: Run vehicle physics tests
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path ".\dist\windows" | Out-Null
-          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
-          Copy-Item -LiteralPath ".\README.md" -Destination ".\dist\windows\README.md"
-          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\CityPoliceChase3D.exe"
-          Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -Force
+          ctest --test-dir ".\build" -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package optimized Windows downloads
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
           $cmakeFile = Get-ChildItem -LiteralPath ".\source" -Filter "CMakeLists.txt" -File -Recurse | Select-Object -First 1
           $sourceDir = Split-Path -Parent $cmakeFile.FullName
-          Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -Force
+          New-Item -ItemType Directory -Force -Path ".\dist\windows" | Out-Null
+          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\dist\windows\CityPoliceChase3D.exe"
+          Copy-Item -LiteralPath (Join-Path $sourceDir "README.md") -Destination ".\dist\windows\README.md"
+          Copy-Item -LiteralPath (Join-Path $sourceDir "ASSET_PROVENANCE.md") -Destination ".\dist\windows\ASSET_PROVENANCE.md"
+          Copy-Item -LiteralPath ".\build\Release\CityPoliceChase3D.exe" -Destination ".\CityPoliceChase3D.exe"
+          Compress-Archive -Path ".\dist\windows\*" -DestinationPath ".\CityPoliceChase3D-Windows-x64.zip" -CompressionLevel Optimal -Force
 
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-ReleaseFiles
+          name: CityPoliceChase3D-v1.3.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -92,27 +111,30 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download Windows and source ZIPs
+      - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-ReleaseFiles
+          name: CityPoliceChase3D-v1.3.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.2.0 release
+      - name: Publish v1.3.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: City Police Chase 3D v1.2.0 — lighting and vehicle fix
+          tag_name: v1.3.0
+          name: City Police Chase 3D v1.3.0 — vehicle and pursuit fixes
           body: |
-            Vehicle physics correction, city lighting and keyboard-help update.
+            Vehicle and AI reliability update.
 
-            - Fixed the throttle integration bug that discarded acceleration each frame; player, traffic and police cars now advance their forward speed correctly.
-            - Added a compressed day/night cycle, changing sky and sun lighting, warm sunset, nearby streetlamp point lights, player headlights and car taillights.
-            - Retained nearby police siren illumination and added an on-screen keyboard guide (F1).
-            - Includes the Miami-inspired world, player on foot, enter/exit vehicles, minimap, traffic signal logic and pedestrian behaviours from v1.1.0.
+            - Reworked player, civilian and police vehicle acceleration, braking, reverse, steering, tire grip and handbrake response.
+            - Fixed traffic route wraparound so cars do not stop at the final waypoint.
+            - Police spawn on valid roads, use road routes and recover from blockages.
+            - Improved building penetration and vehicle overlap recovery.
+            - Embedded Kenney CC0 sedan, police sedan and SUV 3D mesh geometry as compact C++ arrays.
+            - Starts at midday with brighter daylight and a slower day/night cycle.
+            - CTest vehicle-physics checks run in CI before release upload.
+            - Release compiler/linker optimizations and optimally compressed ZIPs.
 
-            The Miami map remains a stylized gameplay-scale layout, not a complete parcel-accurate GIS import.
-            Requires an OpenGL 3.3-capable graphics driver.
+            The imported geometry uses the game's tint/material path; original Kenney image textures are not included. CI verifies compilation and physics tests; an interactive local play-test is still recommended. Requires OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
