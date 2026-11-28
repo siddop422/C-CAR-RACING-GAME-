@@ -142,7 +142,7 @@ jobs:
           try { $patchText = $patchReader.ReadToEnd() } finally { $patchReader.Dispose(); $gzipStream.Dispose(); $patchStream.Dispose() }
           $patchPath = ".\\source-v1.7.patch"
           [System.IO.File]::WriteAllText($patchPath, $patchText, (New-Object System.Text.UTF8Encoding($false)))
-          $sourceRelative = (Resolve-Path -LiteralPath $sourceDir -Relative).Replace("\\", "/").TrimStart("./")
+          $sourceRelative = [System.IO.Path]::GetRelativePath((Get-Location).Path, $sourceDir).Replace('\', '/')
           git apply --unsafe-paths "--directory=$sourceRelative" $patchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.7.0 source patch." }
           Write-Host "Applied v1.7.0 damage, police, pedestrian and rendering fixes."
