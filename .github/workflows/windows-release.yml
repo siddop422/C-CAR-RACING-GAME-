@@ -173,6 +173,33 @@ jobs:
           git apply --unsafe-paths "--directory=$sourceRelative" $v181PatchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.8.1 crossing and sidewalk-furniture fix." }
           Write-Host "Applied v1.8.1 crossing and sidewalk-furniture correction."
+
+          # Apply the v2.0.0 Greater Miami world and on-foot combat source patch.
+          # Patch chunks are checked into the repository separately to keep each Git blob small.
+          $v20PatchPartNames = @(
+            "00.b64", "01.b64", "02.b64", "03.b64",
+            "04a.b64", "04b.b64", "04c.b64", "04d.b64",
+            "05.b64", "06.b64", "07.b64"
+          )
+          $v20PatchParts = foreach ($name in $v20PatchPartNames) {
+            $patchPartPath = Join-Path ".\source-v2.0.0.patch.parts" $name
+            if (-not (Test-Path -LiteralPath $patchPartPath)) { throw "Missing v2.0.0 patch fragment: $name" }
+            (Get-Content -LiteralPath $patchPartPath -Raw).Trim()
+          }
+          $v20PatchBase64 = [string]::Concat($v20PatchParts)
+          if ($v20PatchBase64.Length -ne 22520) { throw "Unexpected v2.0.0 patch text length: $($v20PatchBase64.Length)." }
+          $v20PatchBytes = [Convert]::FromBase64String($v20PatchBase64)
+          $v20PatchStream = New-Object System.IO.MemoryStream(,$v20PatchBytes)
+          $v20GzipStream = New-Object System.IO.Compression.GzipStream($v20PatchStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $v20PatchReader = New-Object System.IO.StreamReader($v20GzipStream, [System.Text.Encoding]::UTF8)
+          try { $v20PatchText = $v20PatchReader.ReadToEnd() } finally { $v20PatchReader.Dispose(); $v20GzipStream.Dispose(); $v20PatchStream.Dispose() }
+          $v20PatchPath = Join-Path $env:RUNNER_TEMP "source-v2.0.0.patch"
+          [System.IO.File]::WriteAllText($v20PatchPath, $v20PatchText, (New-Object System.Text.UTF8Encoding($false)))
+          git apply --ignore-space-change --check --unsafe-paths "--directory=$sourceRelative" $v20PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "v2.0.0 patch preflight failed; the source archive was not modified." }
+          git apply --ignore-space-change --unsafe-paths "--directory=$sourceRelative" $v20PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply v2.0.0 Greater Miami and on-foot combat source patch." }
+          Write-Host "Applied v2.0.0 Greater Miami world, causeway routing and on-foot weapon upgrade."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -186,7 +213,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.8.1 source ZIP [skip ci]"
+            git commit -m "chore: refresh v2.0.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -237,7 +264,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.8.1-ReleaseFiles
+          name: CityPoliceChase3D-v2.0.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -257,22 +284,28 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.8.1-ReleaseFiles
+          name: CityPoliceChase3D-v2.0.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.8.1 release
+      - name: Publish v2.0.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.1
-          name: City Police Chase 3D v1.8.1 — city crossing and sidewalk fix
+          tag_name: v2.0.0
+          name: City Police Chase 3D v2.0.0 — Greater Miami and on-foot combat
           body: |
-            v1.8.1 is a focused correction to the v1.8.0 Miami world upgrade.
+            v2.0.0 ports the supplied Greater Miami / Vice Metro reference into the native C++ / OpenGL game and upgrades the on-foot combat loop.
 
-            - Signalized junction zebra crossings now build from the same deterministic grid rule as traffic lights. The previous ordering attempted to read the signal list before it had been populated.
-            - Café terraces and bus shelters are moved onto open sidewalk edges rather than overlapping procedural building footprints.
-            - Includes all v1.8.0 Miami architecture, street-life, traffic, pedestrian and labeled-map additions.
+            - Adds differentiated Wynwood, Design District, Little Havana, Coconut Grove, Downtown/Brickell, PortMiami and Miami Beach building treatments.
+            - Adds five stylized Biscayne Bay island landmarks, the PortMiami dock/container landmark, Lummus Park, beach promenade and sand edge, lifeguard towers and a pier.
+            - Opens four causeway rows for mainland/beach travel (Julia Tuttle / I-195, Venetian, MacArthur / I-395 and Rickenbacker); selected civilian and police routes now use connected road nodes across the bay.
+            - Synchronizes the full map with the replacement coastline, causeways, islands and districts.
+            - Improves on-foot aiming with a shoulder camera and camera-centre firing ray. Four existing weapon slots have finite magazines/reserves, weapon-specific reload times, reload fire-lock and HUD counts.
+            - Adds swept wall collision for bullets, pedestrian health/fleeing reactions and damage to the deployed foot officer.
+            - Preserves the Apex V10 GT, vehicle handling, damage, shops, wanted/pursuit behavior and the C++17 / OpenGL 3.3 build.
 
-            The Windows x64 workflow compiles the Release executable and runs VehiclePhysicsTests. Requires Windows x64 and OpenGL 3.3.
+            Geography is a gameplay-scale reconstruction, not surveyed GIS: the islands are visual scenery and the driveable road system remains a compact grid approximation. CI compiles the Release build and runs VehiclePhysicsTests; manual interactive visual validation on Windows hardware remains separate.
+            
+            Requires Windows x64 and an OpenGL 3.3-capable driver.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip

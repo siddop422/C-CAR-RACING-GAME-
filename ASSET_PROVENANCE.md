@@ -26,3 +26,10 @@ Kenney's CC0 license allows reuse without attribution. Kenney is credited here a
 - Additional city mapping reference: City of Miami GIS portal for streets, parks and neighborhood context: https://gis.miami.gov/gisapps/
 - Conversion: all new façades, Art Deco bands/fins, abstract mural panels, benches, planters, café furniture, bus shelters, bins, hydrants and crosswalks are procedural C++ meshes created for this game. No external model, map-tile, image or runtime download dependency was added.
 - Geography: the playable grid remains a stylized approximation using documented district ordering and waterfront/causeway relationships, not survey-grade street coordinates.
+
+## Greater Miami / Vice Metro city layout (v2.0.0)
+
+- Source: the user-supplied `Miami / Vice Metro 3D — Ultra-Smooth Optimized Full City` procedural Three.js HTML reference in the conversation. The reference describes Greater Miami's mainland, Biscayne Bay, the Miami Beach barrier island, causeways, island chain, districts and waterfront landmarks.
+- Conversion: the reference's spatial relationships and district intent were reconstructed as game-native C++ / OpenGL geometry in `src/city.hpp`, with a matching in-game map in `src/game.hpp`. Geometry includes the causeway road rows, stylized bay islands, PortMiami dock/container block, beach park/promenade/sand edge, lifeguard towers, pier, district-specific building palettes and procedural façade details.
+- Runtime: no Three.js, HTML, CDN, web font, map tile, remote model, browser or network asset dependency is introduced by this conversion. Repeated scenery is merged into a small number of static meshes.
+- Accuracy and scope: this is a scaled gameplay reconstruction rather than a georeferenced or survey-accurate city model. Island meshes are visual scenery; the driveable/playable road network is still a compact grid approximation, with cross-shore travel restricted to the four represented causeways.

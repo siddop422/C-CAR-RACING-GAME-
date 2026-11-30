@@ -1,5 +1,20 @@
 # City Police Chase 3D
 
+A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
+
+## v2.0.0 — Greater Miami / Vice Metro and on-foot combat
+
+- Replaced the prior gothic/old-town visual theme with a Miami-inspired world layout based on the supplied Greater Miami / Vice Metro 3D reference. The native game creates the world from C++ geometry; it does not load the HTML, Three.js, CDN scripts or a flat screenshot as its map.
+- Reworked the mainland districts into Wynwood mural/warehouse blocks, Design District low-rise commercial buildings, pastel Little Havana / Calle Ocho storefronts, Coconut Grove-style low-rise blocks, Downtown/Brickell/Edgewater towers, PortMiami freight blocks and Miami Beach Art Deco buildings.
+- Added a five-island visual chain in Biscayne Bay, PortMiami dock/container landmark, Miami Beach Lummus Park, a boardwalk/promenade, sand edge, lifeguard towers and a South Pointe-style pier. The island meshes are scenery rather than independently driveable land.
+- Opened four causeway rows in the actual road mesh and map: Julia Tuttle / I-195, Venetian, MacArthur / I-395 and Rickenbacker. Police cross-shore routes and a subset of civilian commuter loops now stay on adjacent grid road nodes and use those causeways rather than cutting directly through the bay.
+- Updated the in-game map to draw the replacement coast, beach strips, islands, PortMiami, district labels and all four causeways from the same world coordinates as the 3D scene.
+- Improved on-foot combat: **RMB** enters a closer over-the-shoulder aim view, the projectile ray is calculated from the rendered camera centre, and the weapon follows the aiming direction. Four existing weapon slots now use finite magazines and reserve ammunition; **R** reloads while on foot, each weapon has its own reload duration, and firing is blocked during reload. The weapon tilts through a procedural reload motion and the HUD shows magazine/reserve counts and reload status.
+- Bullet collision now sweeps the full travelled segment against building AABBs. Pedestrians have health and flee after hits; the deployed foot officer can also take damage. These are game-state hits, not just muzzle-flash or screen effects.
+- Kept the existing Apex V10 GT driving model, car damage, traffic/police vehicles, shops, pursuit logic and on-foot movement. Repeated scenery is merged into static meshes to limit extra draw calls.
+
+**Geography note:** this is a gameplay-scale Miami-inspired reconstruction of the supplied reference, not a survey-accurate GIS reproduction. Bay islands are visual landmarks, not boat-accessible or individually walkable terrain. The main road network remains a compact grid approximation so existing vehicle, pedestrian and pursuit systems can use it.
+
 ## v1.8.1 — crossing generation and sidewalk placement fix
 
 - Fixed zebra-crossing generation to use the same deterministic intersection grid as traffic lights. Crossings are now built before the signal list is populated, so they are present in the rendered city.
@@ -22,10 +37,6 @@
 - Added an on-foot police approach and surrender sequence with a three-second compliance countdown, visible cuffing animation and a $250 fine.
 - Pedestrians predict vehicle paths and react to traffic, gunfire and police sirens, with obstacle avoidance and crowd separation.
 - Distance culling reduces rendering work for roads, sidewalks, parks, bridge rails, street lamps and distant vehicles without removing simulation entities.
-
-
-
-A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
 ## v1.6.0 — Apex V10 GT player car and corrected controls
 
@@ -55,20 +66,20 @@ A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 | Enter / exit vehicle | E |
 | Walk / run | WASD / Shift while on foot |
 | Jump | Space while on foot |
-| Aim / shoot | Mouse aim / Left mouse button (driving and on foot) |
-| Select weapon | 1–4 |
+| Aim / shoot | Mouse aim / Left mouse button; Right mouse shoulder aim on foot |
+| Select weapon | 1–4 (locked during reload) |
 | Interact with nearby shop | F |
 | Full city map | M |
 | Camera orbit | Left / Right arrows orbit left / right; Up / Down raise / lower camera; mouse drag also orbits |
 | Reset camera / zoom | Home / V |
-| Repair vehicle | R |
+| Reload on foot / repair vehicle | R |
 | Keyboard help / quit | F1 / Esc |
 
 ## Shop locations
 
-- Gothic Arms — old Gothic district, ammo and weapon supplies.
-- Old Town Market — old town, on-foot health service.
-- Iron Cross Garage — old town, vehicle repair.
+- Calle Ocho Arms — Little Havana, ammo and weapon supplies.
+- Havana Market — Little Havana, on-foot health service.
+- Grove Motor Works — Coconut Grove-style district, vehicle repair.
 - City Guns — downtown, ammo and weapon supplies.
 - Downtown Auto — downtown, vehicle repair.
 - Dockside Market — port district, on-foot health service.
@@ -79,4 +90,4 @@ A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
 Requires Windows x64 and a graphics driver supporting OpenGL 3.3. Low-end graphics remain a priority: shared meshes, compact procedural geometry, distance culling and a small dynamic light budget are retained.
 
-The Windows CI workflow compiles the Release build and runs `VehiclePhysicsTests`. Automated tests cover W/S forward/reverse, A/D steering, camera-arrow directions, Apex mesh bounds and topology, Apex forward/left/right/reverse handling, collision deformation, suspension stability, wanted-state decay, ammo consumption and shop refill behaviour. These checks do not replace an interactive play-test on your PC.
+The Windows CI workflow compiles the Release build and runs `VehiclePhysicsTests`. Automated tests cover W/S forward/reverse, A/D steering, camera-arrow directions, Apex mesh bounds and topology, Apex forward/left/right/reverse handling, front-face-only collision deformation and dent-depth limits, scaled contact extents, graduated police pursuit physics, suspension stability, wanted-state decay, magazine/reserve reload transfer, reload fire-lock, swept wall-hit geometry, four-causeway routing and cross-shore civilian/police road-node checks, plus shop refill behaviour. CI compilation and unit tests do not replace an interactive visual/gameplay play-test on your PC; the new 3D scene and combat still need hands-on validation on Windows hardware.
