@@ -1,5 +1,10 @@
 # City Police Chase 3D
 
+## v1.8.1 — crossing generation and sidewalk placement fix
+
+- Fixed zebra-crossing generation to use the same deterministic intersection grid as traffic lights. Crossings are now built before the signal list is populated, so they are present in the rendered city.
+- Moved café terraces and bus shelters out of building footprints and onto open sidewalk edges.
+
 ## v1.8.0 — Miami world detail and street life
 
 - Added merged architectural detailing across the city: façade mullions, floor bands, rooftop parapets and crowns, stronger Downtown/Brickell tower silhouettes, pastel stepped Art Deco treatments on Miami Beach, and abstract mural panels in Wynwood.

@@ -159,6 +159,20 @@ jobs:
           git apply --unsafe-paths "--directory=$sourceRelative" $v18PatchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.8.0 Miami world-detail patch." }
           Write-Host "Applied v1.8.0 Miami city-detail, street-life, traffic and pedestrian upgrade."
+
+          # Apply the v1.8.1 correction: build crossings from the grid before signals are populated,
+          # and place café/bus-stop furniture on clear sidewalk edges.
+          $v181PatchBase64 = (Get-Content -LiteralPath ".\\source-v1.8.1.patch.gz.b64" -Raw).Trim()
+          $v181PatchBytes = [Convert]::FromBase64String($v181PatchBase64)
+          $v181PatchStream = New-Object System.IO.MemoryStream(,$v181PatchBytes)
+          $v181GzipStream = New-Object System.IO.Compression.GzipStream($v181PatchStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $v181Reader = New-Object System.IO.StreamReader($v181GzipStream, [System.Text.Encoding]::UTF8)
+          try { $v181PatchText = $v181Reader.ReadToEnd() } finally { $v181Reader.Dispose(); $v181GzipStream.Dispose(); $v181PatchStream.Dispose() }
+          $v181PatchPath = ".\\source-v1.8.1.patch"
+          [System.IO.File]::WriteAllText($v181PatchPath, $v181PatchText, (New-Object System.Text.UTF8Encoding($false)))
+          git apply --unsafe-paths "--directory=$sourceRelative" $v181PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.8.1 crossing and sidewalk-furniture fix." }
+          Write-Host "Applied v1.8.1 crossing and sidewalk-furniture correction."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -172,7 +186,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.8.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.8.1 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -223,7 +237,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.8.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.8.1-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -243,25 +257,22 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.8.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.8.1-ReleaseFiles
           path: dist
 
-      - name: Publish v1.8.0 release
+      - name: Publish v1.8.1 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.0
-          name: City Police Chase 3D v1.8.0 — Miami world detail and street life
+          tag_name: v1.8.1
+          name: City Police Chase 3D v1.8.1 — city crossing and sidewalk fix
           body: |
-            v1.8.0 expands the existing Miami-inspired C++ city with richer native geometry, more street activity and a more informative district map.
+            v1.8.1 is a focused correction to the v1.8.0 Miami world upgrade.
 
-            - Building façades now include merged window mullions and floor bands; rooftops receive parapets and crowns, while Downtown and Brickell towers gain stronger vertical silhouettes.
-            - Miami Beach buildings get stepped pastel Art Deco details, and selected Wynwood façades receive original procedural mural panels.
-            - Public spaces gain benches, planters, shrubs, café tables and umbrellas, bus shelters, sidewalk bins, hydrants and zebra crossings at signalized intersections.
-            - Palm canopies use nine fronds; the full map now labels Wynwood, Brickell, Little Havana, Art Deco, Bayfront Park and the I-95 / I-395 corridors.
-            - Ambient traffic increases to 14 civilian vehicles and the pedestrian population to 48, with additional clothing variation. New repeated scenery is merged into static meshes to limit draw-call overhead.
-            - The world layout remains a gameplay-scale approximation guided by Miami DDA district and transport references, not surveyed GIS street geometry.
+            - Signalized junction zebra crossings now build from the same deterministic grid rule as traffic lights. The previous ordering attempted to read the signal list before it had been populated.
+            - Café terraces and bus shelters are moved onto open sidewalk edges rather than overlapping procedural building footprints.
+            - Includes all v1.8.0 Miami architecture, street-life, traffic, pedestrian and labeled-map additions.
 
-            The Windows x64 workflow compiles the Release executable and runs VehiclePhysicsTests. Automated CI success is required before the release assets are published. Requires Windows x64 and OpenGL 3.3.
+            The Windows x64 workflow compiles the Release executable and runs VehiclePhysicsTests. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip
