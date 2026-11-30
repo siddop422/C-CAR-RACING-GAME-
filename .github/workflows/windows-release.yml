@@ -146,6 +146,19 @@ jobs:
           git apply --unsafe-paths "--directory=$sourceRelative" $patchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.7.0 source patch." }
           Write-Host "Applied v1.7.0 damage, police, pedestrian and rendering fixes."
+
+          # Apply the v1.8.0 Miami world-detail patch after the v1.7.0 gameplay base.
+          $v18PatchBase64 = (Get-Content -LiteralPath ".\\source-v1.8.patch.gz.b64" -Raw).Trim()
+          $v18PatchBytes = [Convert]::FromBase64String($v18PatchBase64)
+          $v18PatchStream = New-Object System.IO.MemoryStream(,$v18PatchBytes)
+          $v18GzipStream = New-Object System.IO.Compression.GzipStream($v18PatchStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $v18Reader = New-Object System.IO.StreamReader($v18GzipStream, [System.Text.Encoding]::UTF8)
+          try { $v18PatchText = $v18Reader.ReadToEnd() } finally { $v18Reader.Dispose(); $v18GzipStream.Dispose(); $v18PatchStream.Dispose() }
+          $v18PatchPath = ".\\source-v1.8.patch"
+          [System.IO.File]::WriteAllText($v18PatchPath, $v18PatchText, (New-Object System.Text.UTF8Encoding($false)))
+          git apply --unsafe-paths "--directory=$sourceRelative" $v18PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply v1.8.0 Miami world-detail patch." }
+          Write-Host "Applied v1.8.0 Miami city-detail, street-life, traffic and pedestrian upgrade."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -159,7 +172,7 @@ jobs:
           git add CityPoliceChase3D-source.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "chore: refresh v1.7.0 source ZIP [skip ci]"
+            git commit -m "chore: refresh v1.8.0 source ZIP [skip ci]"
             git push
           } else {
             Write-Host "Checked-in source ZIP is already current."
@@ -210,7 +223,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.7.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.8.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -230,27 +243,25 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v1.7.0-ReleaseFiles
+          name: CityPoliceChase3D-v1.8.0-ReleaseFiles
           path: dist
 
-      - name: Publish v1.7.0 release
+      - name: Publish v1.8.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.7.0
-          name: City Police Chase 3D v1.7.0 — impact, AI and city optimization
+          tag_name: v1.8.0
+          name: City Police Chase 3D v1.8.0 — Miami world detail and street life
           body: |
-            v1.7.0 focuses on vehicle crash integrity, more believable pedestrian reactions, graduated police response, and lower-cost city rendering while retaining the Apex V10 GT player car.
+            v1.8.0 expands the existing Miami-inspired C++ city with richer native geometry, more street activity and a more informative district map.
 
-            - Crash dents are placed on the actual exterior contact panel for walls, vehicles and street props. Only impact-facing vertices deform, inward crumple depth is clamped, and the opposite side of thin body panels is protected from mesh separation.
-            - Building and vehicle collision footprints now use the oriented car width/length so the enlarged Apex hits walls and other vehicles at its real front, rear and sides.
-            - Apex body, wheels, tires, lamps and details share a consistent 12% larger model transform.
-            - Controls remain W forward, S reverse, A left and D right; camera arrows remain independent and opposing keys cancel.
-            - Police cruisers gain acceleration and top speed as wanted level rises; nearby civilian traffic yields to active-siren pursuit vehicles.
-            - At three or more wanted stars, a nearby officer can approach on foot, issue a three-second surrender countdown, interrupt it when the player moves or fires, and visibly cuff the player before applying a $250 fine.
-            - Pedestrians predict near-future vehicle paths, react to gunfire and police sirens, flee according to their panic level, avoid building footprints and separate from nearby pedestrians.
-            - Distance-based render culling reduces city road, sidewalk, park, bridge-rail, street-lamp, traffic and police draw work without removing distant objects from the simulation or map.
+            - Building façades now include merged window mullions and floor bands; rooftops receive parapets and crowns, while Downtown and Brickell towers gain stronger vertical silhouettes.
+            - Miami Beach buildings get stepped pastel Art Deco details, and selected Wynwood façades receive original procedural mural panels.
+            - Public spaces gain benches, planters, shrubs, café tables and umbrellas, bus shelters, sidewalk bins, hydrants and zebra crossings at signalized intersections.
+            - Palm canopies use nine fronds; the full map now labels Wynwood, Brickell, Little Havana, Art Deco, Bayfront Park and the I-95 / I-395 corridors.
+            - Ambient traffic increases to 14 civilian vehicles and the pedestrian population to 48, with additional clothing variation. New repeated scenery is merged into static meshes to limit draw-call overhead.
+            - The world layout remains a gameplay-scale approximation guided by Miami DDA district and transport references, not surveyed GIS street geometry.
 
-            Windows CI compiles the x64 Release executable and runs VehiclePhysicsTests for normal W/A/S/D travel, camera independence, Apex mesh bounds and steering, impact-facing-only deformation, dent-depth limits, enlarged collision extents, police pursuit acceleration, suspension, weapons and wanted-state decay. CI tests do not replace an interactive play-test on the target PC. Requires Windows x64 and OpenGL 3.3.
+            The Windows x64 workflow compiles the Release executable and runs VehiclePhysicsTests. Automated CI success is required before the release assets are published. Requires Windows x64 and OpenGL 3.3.
           files: |
             dist/CityPoliceChase3D.exe
             dist/CityPoliceChase3D-Windows-x64.zip

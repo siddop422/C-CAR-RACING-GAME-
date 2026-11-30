@@ -18,3 +18,11 @@
 - No original image textures are redistributed; traffic colours use the game's vertex-colour/tint pipeline. Wheels and lamps are game-generated meshes.
 
 Kenney's CC0 license allows reuse without attribution. Kenney is credited here as a courtesy.
+
+
+## Miami world detail (v1.8.0)
+
+- Source references: Miami Downtown Development Authority (DDA) Maps and Transportation & Mobility pages, including Downtown/Brickell districts, Biscayne Bay, PortMiami, I-95/I-395 approaches, causeways, waterfront parks and cultural corridor: https://www.miamidda.com/Business-Development/Data-Research/Maps and https://www.miamidda.com/Urban-Planning/Transportation-Mobility
+- Additional city mapping reference: City of Miami GIS portal for streets, parks and neighborhood context: https://gis.miami.gov/gisapps/
+- Conversion: all new façades, Art Deco bands/fins, abstract mural panels, benches, planters, café furniture, bus shelters, bins, hydrants and crosswalks are procedural C++ meshes created for this game. No external model, map-tile, image or runtime download dependency was added.
+- Geography: the playable grid remains a stylized approximation using documented district ordering and waterfront/causeway relationships, not survey-grade street coordinates.

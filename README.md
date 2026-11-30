@@ -1,5 +1,13 @@
 # City Police Chase 3D
 
+## v1.8.0 — Miami world detail and street life
+
+- Added merged architectural detailing across the city: façade mullions, floor bands, rooftop parapets and crowns, stronger Downtown/Brickell tower silhouettes, pastel stepped Art Deco treatments on Miami Beach, and abstract mural panels in Wynwood.
+- Added lived-in street and park dressing: benches, planters, shrubs, café tables and umbrellas, bus shelters, sidewalk bins, hydrants and zebra crossings at signalized junctions.
+- Fuller nine-frond palms and refreshed district/landmark labels on the full city map, including Wynwood, Brickell, Little Havana, Art Deco, Bayfront Park, I-95 and I-395 / Arsht.
+- Raised ambient population to 14 civilian traffic vehicles and 48 pedestrians, with more clothing variation. Repeated world detail is merged into static meshes to keep draw-call overhead low.
+- The map is a gameplay-scale Miami-inspired approximation, guided by Miami DDA district, waterfront and transportation references rather than surveyed GIS coordinates.
+
 ## v1.7.0 — crash integrity, smarter pedestrians and advanced police
 
 - Corrected vehicle damage placement on wall, vehicle and prop impacts. Only the contact-facing body panels deform, with a hard inward depth limit to prevent mesh separation.
