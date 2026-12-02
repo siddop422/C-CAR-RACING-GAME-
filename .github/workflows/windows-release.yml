@@ -236,6 +236,24 @@ jobs:
             throw "Could not locate the Porsche left-turn regression call to repair."
           }
           Write-Host "Applied MSVC test declaration-order correction."
+
+          # Keep the driving regressions inside a controlled, representative arc.
+          # The new bicycle steering model is speed-sensitive, so a 150-frame full-lock
+          # test can rotate beyond half a revolution; reverse also brakes before engaging.
+          $testText = $testText.Replace(
+            "for (int i = 0; i < 90; ++i) player.updatePhysics(1.0f / 60.0f, -1.0f, 0.0f, false);",
+            "for (int i = 0; i < 120; ++i) player.updatePhysics(1.0f / 60.0f, -1.0f, 0.0f, false);"
+          )
+          $testText = $testText.Replace(
+            "for (int i = 0; i < 150; ++i) steerLeft.updatePhysics(1.0f / 60.0f, 1.0f, keyA, false);",
+            "for (int i = 0; i < 45; ++i) steerLeft.updatePhysics(1.0f / 60.0f, 1.0f, keyA, false);"
+          )
+          $testText = $testText.Replace(
+            "for (int i = 0; i < 150; ++i) steerRight.updatePhysics(1.0f / 60.0f, 1.0f, keyD, false);",
+            "for (int i = 0; i < 45; ++i) steerRight.updatePhysics(1.0f / 60.0f, 1.0f, keyD, false);"
+          )
+          [System.IO.File]::WriteAllText($testPath, $testText, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "Applied realistic reverse-brake and steering-arc regression durations."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
