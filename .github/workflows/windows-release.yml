@@ -202,7 +202,7 @@ jobs:
           Write-Host "Applied v2.0.0 Greater Miami world, causeway routing and on-foot weapon upgrade."
 
           # Apply the v2.1.0 single-city Porsche and performance source patch.
-          $v21PatchPartNames = @("00a.b64", "00b.b64", "00c.b64", "01.b64", "02.b64", "03.b64", "04.b64", "05.b64")
+          $v21PatchPartNames = @("00a1.b64", "00a2.b64", "00a3.b64", "00a4.b64", "00b.b64", "00c.b64", "01.b64", "02.b64", "03.b64", "04.b64", "05.b64")
           $v21PatchParts = foreach ($name in $v21PatchPartNames) {
             $patchPartPath = Join-Path ".\source-v2.1.0.patch.parts" $name
             if (-not (Test-Path -LiteralPath $patchPartPath)) { throw "Missing v2.1.0 patch fragment: $name" }
