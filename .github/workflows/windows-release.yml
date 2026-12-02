@@ -222,6 +222,20 @@ jobs:
           git apply --ignore-space-change --unsafe-paths "--directory=$sourceRelative" $v21PatchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v2.1.0 Porsche and performance source patch." }
           Write-Host "Applied v2.1.0 single-city map, Porsche 911, 100 pedestrians, 20 vehicles and culling upgrade."
+
+          # The steering helper is referenced before its later declaration in the new
+          # Porsche arc regression. Inline the helper call so MSVC sees no undeclared symbol.
+          $testPath = Join-Path $sourceDir "tests\vehicle_physics_test.cpp"
+          $testText = [System.IO.File]::ReadAllText($testPath)
+          $oldSteeringCall = "porschePhysics.updatePhysics(1.0f / 60.0f, 1.0f, keyA, false);"
+          $newSteeringCall = "porschePhysics.updatePhysics(1.0f / 60.0f, 1.0f, Vehicle::steeringInputFromKeys(true, false), false);"
+          if ($testText.Contains($oldSteeringCall)) {
+            $testText = $testText.Replace($oldSteeringCall, $newSteeringCall)
+            [System.IO.File]::WriteAllText($testPath, $testText, (New-Object System.Text.UTF8Encoding($false)))
+          } elseif (-not $testText.Contains($newSteeringCall)) {
+            throw "Could not locate the Porsche left-turn regression call to repair."
+          }
+          Write-Host "Applied MSVC test declaration-order correction."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
