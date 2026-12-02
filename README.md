@@ -2,6 +2,18 @@
 
 A native C++17 / OpenGL 3.3 third-person city driving and on-foot action game.
 
+## v2.1.0 — single-city replacement, Porsche 911 and performance pass
+
+- The supplied Greater Miami / Vice Metro layout is the game's only playable world. Legacy Gothic-era detail geometry and draw calls are removed.
+- Starts with 100 pedestrians and 20 active civilian traffic vehicles. Destroyed/expired population members respawn.
+- Replaces the player's car with a Porsche 911 Carrera 4S mesh. The companion texture-free GLB is 87,876 bytes (under 100 KB), 1,974 vertices and 2,611 triangles; the game embeds the reduced geometry in C++ and does not need a runtime model loader.
+- Removes add-on rear spoiler pieces from the Porsche and rear wings/tail lips from legacy sports/muscle traffic models.
+- Revises vehicle handling with speed-dependent bicycle steering, wheelbase-based yaw, grip-limited lateral slip, drag, braking and handbrake drift.
+- Blocks firing and weapon selection while inside a vehicle.
+- Adds camera-frustum culling, front-to-back CPU screen-space building occlusion and 96-metre chunks for repeated façade/street geometry.
+
+**Performance note:** occlusion is a CPU screen-space approximation, not hardware-query occlusion. Actual FPS depends on scene and hardware; no FPS guarantee is made. Manual play-testing on the target PC is still required.
+
 ## v2.0.0 — Greater Miami / Vice Metro and on-foot combat
 
 - Replaced the prior gothic/old-town visual theme with a Miami-inspired world layout based on the supplied Greater Miami / Vice Metro 3D reference. The native game creates the world from C++ geometry; it does not load the HTML, Three.js, CDN scripts or a flat screenshot as its map.

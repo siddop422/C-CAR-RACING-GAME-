@@ -33,3 +33,11 @@ Kenney's CC0 license allows reuse without attribution. Kenney is credited here a
 - Conversion: the reference's spatial relationships and district intent were reconstructed as game-native C++ / OpenGL geometry in `src/city.hpp`, with a matching in-game map in `src/game.hpp`. Geometry includes the causeway road rows, stylized bay islands, PortMiami dock/container block, beach park/promenade/sand edge, lifeguard towers, pier, district-specific building palettes and procedural façade details.
 - Runtime: no Three.js, HTML, CDN, web font, map tile, remote model, browser or network asset dependency is introduced by this conversion. Repeated scenery is merged into a small number of static meshes.
 - Accuracy and scope: this is a scaled gameplay reconstruction rather than a georeferenced or survey-accurate city model. Island meshes are visual scenery; the driveable/playable road network is still a compact grid approximation, with cross-shore travel restricted to the four represented causeways.
+
+
+## Porsche 911 Carrera 4S player model (v2.1.0)
+
+- Original source: `(FREE) Porsche 911 Carrera 4S` by **Karol Miklas** — https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf
+- Original model metadata identifies the licence as **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**: https://creativecommons.org/licenses/by-sa/4.0/
+- Optimisation: embedded textures and the source floor card were removed; polygon geometry was simplified by spatial vertex clustering; small rear spoiler/accessory meshes were removed. The standalone `Porsche911_optimized.glb` is 87,876 bytes, with 1,974 vertices and 2,611 triangles; it is distributed separately from the game source ZIP. The compact mesh is embedded as native data in `src/porsche_911_model.hpp`.
+- Attribution: Karol Miklas, `(FREE) Porsche 911 Carrera 4S`, Sketchfab; modified and optimised for this game under CC BY-SA 4.0. The modified model remains separately licensed under CC BY-SA 4.0; the game's other source and assets are not relicensed by this attribution.

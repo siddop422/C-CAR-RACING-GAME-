@@ -200,6 +200,28 @@ jobs:
           git apply --ignore-space-change --unsafe-paths "--directory=$sourceRelative" $v20PatchPath
           if ($LASTEXITCODE -ne 0) { throw "Could not apply v2.0.0 Greater Miami and on-foot combat source patch." }
           Write-Host "Applied v2.0.0 Greater Miami world, causeway routing and on-foot weapon upgrade."
+
+          # Apply the v2.1.0 single-city Porsche and performance source patch.
+          $v21PatchPartNames = @("00.b64", "01.b64", "02.b64", "03.b64", "04.b64", "05.b64")
+          $v21PatchParts = foreach ($name in $v21PatchPartNames) {
+            $patchPartPath = Join-Path ".\source-v2.1.0.patch.parts" $name
+            if (-not (Test-Path -LiteralPath $patchPartPath)) { throw "Missing v2.1.0 patch fragment: $name" }
+            (Get-Content -LiteralPath $patchPartPath -Raw).Trim()
+          }
+          $v21PatchBase64 = [string]::Concat($v21PatchParts)
+          if ($v21PatchBase64.Length -ne 68492) { throw "Unexpected v2.1.0 patch text length: $($v21PatchBase64.Length)." }
+          $v21PatchBytes = [Convert]::FromBase64String($v21PatchBase64)
+          $v21PatchStream = New-Object System.IO.MemoryStream(,$v21PatchBytes)
+          $v21GzipStream = New-Object System.IO.Compression.GzipStream($v21PatchStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $v21PatchReader = New-Object System.IO.StreamReader($v21GzipStream, [System.Text.Encoding]::UTF8)
+          try { $v21PatchText = $v21PatchReader.ReadToEnd() } finally { $v21PatchReader.Dispose(); $v21GzipStream.Dispose(); $v21PatchStream.Dispose() }
+          $v21PatchPath = Join-Path $env:RUNNER_TEMP "source-v2.1.0.patch"
+          [System.IO.File]::WriteAllText($v21PatchPath, $v21PatchText, (New-Object System.Text.UTF8Encoding($false)))
+          git apply --ignore-space-change --check --unsafe-paths "--directory=$sourceRelative" $v21PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "v2.1.0 patch preflight failed; the source archive was not modified." }
+          git apply --ignore-space-change --unsafe-paths "--directory=$sourceRelative" $v21PatchPath
+          if ($LASTEXITCODE -ne 0) { throw "Could not apply v2.1.0 Porsche and performance source patch." }
+          Write-Host "Applied v2.1.0 single-city map, Porsche 911, 100 pedestrians, 20 vehicles and culling upgrade."
           Compress-Archive -Path "$sourceDir\*" -DestinationPath ".\CityPoliceChase3D-source.zip" -CompressionLevel Optimal -Force
           Write-Host "Verified source archive SHA-256: $hash"
           Write-Host "Packaged source directory: $sourceDir"
@@ -264,7 +286,7 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: CityPoliceChase3D-v2.0.0-ReleaseFiles
+          name: CityPoliceChase3D-v2.1.0-ReleaseFiles
           path: |
             CityPoliceChase3D.exe
             CityPoliceChase3D-Windows-x64.zip
@@ -284,27 +306,28 @@ jobs:
       - name: Download packaged assets
         uses: actions/download-artifact@v4
         with:
-          name: CityPoliceChase3D-v2.0.0-ReleaseFiles
+          name: CityPoliceChase3D-v2.1.0-ReleaseFiles
           path: dist
 
-      - name: Publish v2.0.0 release
+      - name: Publish v2.1.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: City Police Chase 3D v2.0.0 — Greater Miami and on-foot combat
+          tag_name: v2.1.0
+          name: City Police Chase 3D v2.1.0 — Porsche 911 and performance pass
           body: |
-            v2.0.0 ports the supplied Greater Miami / Vice Metro reference into the native C++ / OpenGL game and upgrades the on-foot combat loop.
+            v2.1.0 makes the supplied Greater Miami / Vice Metro layout the game's only playable map and replaces the player car with the optimised Porsche 911 Carrera 4S.
 
-            - Adds differentiated Wynwood, Design District, Little Havana, Coconut Grove, Downtown/Brickell, PortMiami and Miami Beach building treatments.
-            - Adds five stylized Biscayne Bay island landmarks, the PortMiami dock/container landmark, Lummus Park, beach promenade and sand edge, lifeguard towers and a pier.
-            - Opens four causeway rows for mainland/beach travel (Julia Tuttle / I-195, Venetian, MacArthur / I-395 and Rickenbacker); selected civilian and police routes now use connected road nodes across the bay.
-            - Synchronizes the full map with the replacement coastline, causeways, islands and districts.
-            - Improves on-foot aiming with a shoulder camera and camera-centre firing ray. Four existing weapon slots have finite magazines/reserves, weapon-specific reload times, reload fire-lock and HUD counts.
-            - Adds swept wall collision for bullets, pedestrian health/fleeing reactions and damage to the deployed foot officer.
-            - Preserves the Apex V10 GT, vehicle handling, damage, shops, wanted/pursuit behavior and the C++17 / OpenGL 3.3 build.
+            - Starts with 100 pedestrians and 20 active civilian traffic vehicles; populations respawn.
+            - Adds camera-frustum rejection, front-to-back screen-space building occlusion and 96-metre geometry chunks for lower rendering submission cost.
+            - Uses speed-dependent bicycle steering, wheelbase-based yaw, grip-limited lateral slip, drag, braking and handbrake drift.
+            - Blocks firing and weapon selection whenever the player is in a vehicle.
+            - Removes add-on rear spoiler/wing pieces from the replacement Porsche and rear-wing/tail-lip pieces from legacy sports and muscle traffic models.
+            - Embeds the reduced Porsche mesh in native C++ source. The separate texture-free GLB companion is 87,876 bytes (under 100 KB), with 1,974 vertices and 2,611 triangles.
+            - Preserves the Miami mainland, Biscayne Bay, Miami Beach, districts, causeways and route layout from the supplied city reference.
 
-            Geography is a gameplay-scale reconstruction, not surveyed GIS: the islands are visual scenery and the driveable road system remains a compact grid approximation. CI compiles the Release build and runs VehiclePhysicsTests; manual interactive visual validation on Windows hardware remains separate.
-            
+            The world is a gameplay-scale reconstruction, not survey-accurate GIS. CPU screen-space occlusion is an approximation; no measured FPS uplift is claimed. CI compiles the Windows Release build and runs VehiclePhysicsTests. Manual gameplay validation on the target PC remains separate.
+
+            The Porsche model is modified from Karol Miklas' Sketchfab model under CC BY-SA 4.0; see ASSET_PROVENANCE.md for attribution and license.
             Requires Windows x64 and an OpenGL 3.3-capable driver.
           files: |
             dist/CityPoliceChase3D.exe
